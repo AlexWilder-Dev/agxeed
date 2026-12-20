@@ -47,6 +47,9 @@ function setLoad(p, step) {
 
 /* ================================================================== boot */
 async function boot() {
+  // a drawing set is read from sheet 00: always start at the top so the intro plays
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
   requestAnimationFrame(() => loader.style.setProperty('--lx', 1));
   const fonts = Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise((r) => setTimeout(r, 2000))]);
   setLoad(0.08, 'Initialising plotter');
