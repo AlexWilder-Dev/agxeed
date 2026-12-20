@@ -71,7 +71,8 @@ function start({ stage, bot, phantom, gaugeDim, cones }) {
 
   /* ---------------- input: parallax + idle detection ---------------- */
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
-  let lastInput = performance.now();
+  // GPU devices treat the 4 s intro as active; GPU-less devices go quiet straight after the first frames
+  let lastInput = stage.lowPower ? -1e9 : performance.now() + 4000;
   const touched = () => (lastInput = performance.now());
   if (!TOUCH) window.addEventListener('pointermove', (e) => { ptr.tx = (e.clientX / innerWidth) * 2 - 1; ptr.ty = (e.clientY / innerHeight) * 2 - 1; touched(); }, { passive: true });
   for (const ev of ['scroll', 'wheel', 'keydown', 'pointerdown', 'touchstart']) window.addEventListener(ev, touched, { passive: true });
@@ -350,6 +351,7 @@ function start({ stage, bot, phantom, gaugeDim, cones }) {
   let lastT = performance.now(), clock = 0;
   let perfN = 0, perfAcc = 0;
   let shown = false;
+  let drawn = 0;
   const footer = $('.footer');
   const gKeys = [[0, 2.25], [0.12, 2.25], [0.32, 3.2], [0.47, 3.2], [0.7, 1.9], [0.85, 1.9], [1, 2.25]];
   const gaugeAt = (c) => {
@@ -368,7 +370,7 @@ function start({ stage, bot, phantom, gaugeDim, cones }) {
     const minGap = stage.lowPower ? 48 : idleFor > 6000 ? 31 : 0;
     if (now - lastT < minGap) return;
     // without a GPU, stop drawing once the page is at rest; any input wakes it
-    if (stage.lowPower && shown && idleFor > 2500) { lastT = now; return; }
+    if (stage.lowPower && drawn > 2 && idleFor > 1500 && director.settled()) { lastT = now; return; }
     const dt = Math.min(0.1, (now - lastT) / 1000);
     const interval = now - lastT;
     lastT = now;
@@ -485,7 +487,7 @@ function start({ stage, bot, phantom, gaugeDim, cones }) {
 
     // TraXwise
     if (M.mission) {
-      const pose = M.mission.update(dt, { active: s > 3.92 && s < 4.92, boundary: d.boundary, opacity: d.mission });
+      const pose = M.mission.update(dt, { active: s > 3.92 && s < 4.92, boundary: d.boundary, opacity: d.mission, instant: stage.lowPower });
       rig.position.set(pose.x * d.botMix, 0, pose.z * d.botMix);
       rig.rotation.y = pose.heading * d.botMix;
     }
@@ -543,7 +545,8 @@ function start({ stage, bot, phantom, gaugeDim, cones }) {
     } else leaderG.setAttribute('opacity', '0');
 
     stage.render(clock);
-    M.fleet?.render(stage.renderer, dt, fleetOn);
+    drawn++;
+    M.fleet?.render(stage.renderer, dt, fleetOn, stage.lowPower);
     if (!shown) { shown = true; document.documentElement.classList.add('gl-on'); }
 
     // adaptive resolution: if full-rate frames keep running long, step the resolution down
@@ -556,7 +559,9 @@ function start({ stage, bot, phantom, gaugeDim, cones }) {
       }
     } else perfN = perfAcc = 0;
   }
-  requestAnimationFrame(frame);
+  // compile the first screen's shaders in their own task, then start drawing
+  stage.applyRig();
+  stage.precompile(scene).then(() => requestAnimationFrame(frame));
 
   /* ---------------- presenter mode: ← / → glide between each section's key moment ---------------- */
   const KEY_S = [0.02, 1.5, 2.5, 3.72, 4.42, 5.5, 6.55, 7.42, 8.45];

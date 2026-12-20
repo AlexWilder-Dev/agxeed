@@ -140,7 +140,7 @@ export class Mission {
   }
 
   /** active: section is on screen. plot/drive run on their own clocks once active. */
-  update(dt, { active, boundary, opacity }) {
+  update(dt, { active, boundary, opacity, instant = false }) {
     this.group.visible = opacity > 0.002;
     this.boundMat.uniforms.uProgress.value = boundary * 1.05;
     this.boundMat.uniforms.uOpacity.value = opacity;
@@ -149,6 +149,7 @@ export class Mission {
     this.routeMat.uniforms.uOpacity.value = opacity;
     this.hatchMat.uniforms.uOpacity.value = opacity;
     this.fillMat.opacity = opacity * 0.1 * boundary;
+    if (active && instant) this.plotT = 1;
     if (active && boundary > 0.98) {
       this.plotT = Math.min(1, this.plotT + dt / 2.6);
       if (this.plotT >= 1) this.driveT += dt / 34;

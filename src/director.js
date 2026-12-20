@@ -79,6 +79,11 @@ export class Director {
     }
     return this.value;
   }
+  /** true once every value has caught up with its target (nothing left to animate) */
+  settled(eps = 0.003) {
+    for (const k in this.target) if (Math.abs(this.value[k] - this.target[k]) > eps * (1 + Math.abs(this.target[k]))) return false;
+    return true;
+  }
   snap(s) {
     for (const k of Object.keys(T)) this.value[k] = sample(T[k], s, LOG.has(k));
   }

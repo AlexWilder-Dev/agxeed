@@ -58,7 +58,7 @@ export class Fleet {
     for (const it of this.items) if (it) it.rect = it.view.getBoundingClientRect();
   }
 
-  render(renderer, dt, visible) {
+  render(renderer, dt, visible, instant = false) {
     if (!visible) {
       if (this.active) for (const it of this.items) if (it) { it.draw = 0; it.bot.setProgress(0); }
       this.active = false;
@@ -76,7 +76,7 @@ export class Fleet {
       if (r.bottom < 0 || r.top > H || r.width < 2) continue;
       it.hover = damp(it.hover, it.hovered ? 1 : 0, 6, dt);
       it.rot += dt * (0.22 + it.hover * 0.9);
-      if (this.clock > it.delay) it.draw = Math.min(1.12, it.draw + dt / 2.4);
+      if (this.clock > it.delay) it.draw = instant ? 1.12 : Math.min(1.12, it.draw + dt / 2.4);
       const { bot, camera } = it;
       bot.setProgress(it.draw);
       bot.setTint(it.hover * 0.85);
