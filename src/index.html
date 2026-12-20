@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AgXeed — The tractor, redrawn</title>
+<meta name="description" content="Autonomous AgBots that plan, sense and work the field on their own. Diesel-electric, on soil-saving tracks, planned in TraXwise.">
+<meta name="theme-color" content="#0d1936">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1936'/%3E%3Cpath d='M8 8l16 16M24 8L8 24' stroke='%2361b364' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body class="is-loading">
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/><feComponentTransfer><feFuncA type="discrete" tableValues="0 1 1 1 1 0.85 1 1"/></feComponentTransfer></filter>
+</svg>
+<svg id="overlay" aria-hidden="true"></svg>
+<div id="labels" aria-hidden="true"></div>
+
+<!-- drawing sheet frame -->
+<div class="frame" aria-hidden="true">
+  <div class="frame__border"></div>
+  <div class="frame__zones frame__zones--top"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="frame__zones frame__zones--left"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+  <i class="frame__center frame__center--t"></i><i class="frame__center frame__center--b"></i>
+  <i class="frame__center frame__center--l"></i><i class="frame__center frame__center--r"></i>
+</div>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="AgXeed — home">
+    <span class="brand__word">Ag<b>X</b>eed</span>
+    <span class="brand__sub">Drawing set AGX&#8209;01</span>
+  </a>
+  <nav class="nav__links" aria-label="Sections">
+    <a href="#machine">Machine</a>
+    <a href="#safety">Safety</a>
+    <a href="#traxwise">TraXwise</a>
+    <a href="#soil">Soil</a>
+    <a href="#agbots">AgBots</a>
+  </nav>
+  <div class="nav__end">
+    <span class="nav__lang">EN <i>/</i> NL <i>/</i> FR <i>/</i> DE</span>
+    <a class="btn btn--small btn--primary" href="#contact">Book a demo</a>
+  </div>
+</header>
+
+<aside class="titleblock" aria-hidden="true">
+  <div class="tb__row tb__row--title"><span class="tb__k">Title</span><span class="tb__v" data-tb="title">General arrangement</span></div>
+  <div class="tb__grid">
+    <div><span class="tb__k">Sheet</span><span class="tb__v" data-tb="sheet">00 / 08</span></div>
+    <div><span class="tb__k">Scale</span><span class="tb__v" data-tb="scale">1:25</span></div>
+    <div><span class="tb__k">View</span><span class="tb__v" data-tb="view">Isometric</span></div>
+    <div><span class="tb__k">Rev</span><span class="tb__v">C</span></div>
+  </div>
+  <div class="tb__row"><span class="tb__k">Status</span><span class="tb__v tb__v--green">Concept &middot; for review</span></div>
+</aside>
+
+<div class="hud" aria-hidden="true">
+  <span><i>X</i><b data-hud="x">+0000.0</b></span>
+  <span><i>Y</i><b data-hud="y">+0000.0</b></span>
+  <span><i>AZ</i><b data-hud="az">034.0&deg;</b></span>
+  <span><i>EL</i><b data-hud="el">17.0&deg;</b></span>
+</div>
+
+<div class="ruler" aria-hidden="true">
+  <div class="ruler__track"><div class="ruler__fill"></div></div>
+  <ol class="ruler__ticks"></ol>
+</div>
+
+<div class="cursor" aria-hidden="true">
+  <div class="cursor__h"></div><div class="cursor__v"></div>
+  <div class="cursor__box"></div>
+  <div class="cursor__read"></div>
+</div>
+
+<div class="loader" aria-hidden="true">
+  <div class="loader__cross"></div>
+  <div class="loader__inner">
+    <div class="loader__meta"><span>AgXeed &middot; Drawing set AGX&#8209;01</span><span class="loader__pct">000</span></div>
+    <div class="loader__bar"><i></i></div>
+    <div class="loader__meta loader__meta--sub"><span data-loader-step>Initialising plotter</span><span>Rev C</span></div>
+  </div>
+</div>
+
+<main id="top">
+
+  <!-- 00 · HERO -->
+  <section class="sheet sheet--hero" id="hero" data-title="General arrangement" data-scale="1:25" data-view="Isometric" style="--h:170">
+    <div class="pin">
+      <div class="hero__copy">
+        <p class="eyebrow reveal"><span class="dot"></span>AgBot &middot; autonomous tractor</p>
+        <h1 class="hero__title">
+          <span class="mask"><span>The tractor,</span></span>
+          <span class="mask"><span class="outline" data-text="redrawn.">redrawn.</span></span>
+        </h1>
+        <p class="lede reveal">No cab. No seat. No ten&#8209;hour limit. AgBots plan, sense and work the field on their own&nbsp;&mdash; so the people who farm it can do what only people can.</p>
+        <div class="cta-row reveal">
+          <a class="btn btn--primary" href="#contact">Book a field demo</a>
+          <a class="btn btn--ghost" href="#rethink">Read the drawing <span class="arr">&darr;</span></a>
+        </div>
+      </div>
+      <dl class="specstrip reveal">
+        <div><dt>Drive</dt><dd>Diesel&#8209;electric</dd></div>
+        <div><dt>Running gear</dt><dd>Rubber tracks</dd></div>
+        <div><dt>Track width</dt><dd>1&thinsp;900 &ndash; 3&thinsp;200&nbsp;mm</dd></div>
+        <div><dt>Mission control</dt><dd>TraXwise</dd></div>
+      </dl>
+      <div class="hint reveal"><span class="hint__line"></span>Scroll to unfold &middot; drag to rotate</div>
+    </div>
+  </section>
+
+  <!-- 01 · SUBTRACTION -->
+  <section class="sheet" id="rethink" data-title="Design change &mdash; Rev C" data-scale="1:25" data-view="Elevation" style="--h:240">
+    <div class="pin">
+      <div class="copy copy--left copy--top">
+        <div class="sheet-tag"><b>01</b><span>Design change</span></div>
+        <h2>Take out the cab, and the limits leave with it.</h2>
+        <p>A conventional tractor is designed around a person: a seat, a cab, a shift. Design it around the work instead, and the numbers change.</p>
+      </div>
+      <div class="stats" data-at="0.52">
+        <div class="stat"><span class="stat__k">Labour <em>up to</em></span><span class="stat__n"><b data-count="90">0</b>%</span><span class="stat__d">less labour required</span></div>
+        <div class="stat"><span class="stat__k">Total cost</span><span class="stat__n"><b data-count="25">0</b>&ndash;<b data-count="35">0</b>%</span><span class="stat__d">lower than conventional tractors</span></div>
+        <div class="stat"><span class="stat__k">Endurance <em>up to</em></span><span class="stat__n"><b data-count="20">0</b>h</span><span class="stat__d">per tank at 75% engine load</span></div>
+        <div class="stat"><span class="stat__k">Utilisation <em>up to</em></span><span class="stat__n"><b data-count="2000" data-sep>0</b>h</span><span class="stat__d">operational hours a year</span></div>
+        <p class="stats__src">Figures as published by AgXeed.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 · ANATOMY -->
+  <section class="sheet" id="machine" data-title="Exploded assembly" data-scale="1:20" data-view="Isometric" style="--h:300">
+    <div class="pin">
+      <div class="copy copy--left copy--top">
+        <div class="sheet-tag"><b>02</b><span>Exploded assembly</span></div>
+        <h2>Every part has a job. None of them is driving.</h2>
+        <p>Diesel&#8209;electric power, soil&#8209;saving rubber tracks and a sensor suite that never blinks&nbsp;&mdash; built around the implements you already own.</p>
+      </div>
+      <div class="bom interactive" data-at="0.18">
+        <div class="bom__head"><span>Bill of materials &middot; AgBot T2</span><span>Hover to locate</span></div>
+        <ol class="bom__list">
+          <li data-part="1"><span>01</span><span>Diesel engine &amp; generator<em>Diesel&#8209;electric drive</em></span></li>
+          <li data-part="7"><span>07</span><span>Lidar detection<em>Front &amp; rear</em></span></li>
+          <li data-part="2"><span>02</span><span>Hood &amp; cooling package<em>Service access</em></span></li>
+          <li data-part="8"><span>08</span><span>Cameras<em>Front &amp; rear</em></span></li>
+          <li data-part="3"><span>03</span><span>Fuel tank<em>Up to 20&nbsp;h per tank</em></span></li>
+          <li data-part="9"><span>09</span><span>Vehicle Control Unit<em>VCU</em></span></li>
+          <li data-part="4"><span>04</span><span>Rubber tracks, e&#8209;drives<em>Soil&#8209;preserving</em></span></li>
+          <li data-part="10"><span>10</span><span>Tool Control Unit<em>ISOBUS &middot; TIM</em></span></li>
+          <li data-part="5"><span>05</span><span>Telescopic axles<em>Track width 1.90&ndash;3.20&nbsp;m</em></span></li>
+          <li data-part="11"><span>11</span><span>Bumper &amp; emergency stops<em>Safety mechanisms</em></span></li>
+          <li data-part="6"><span>06</span><span>Linkage, PTO &amp; valves<em>Standard 3&#8209;point linkage</em></span></li>
+          <li data-part="12"><span>12</span><span>Connectivity &amp; beacon<em>App control &middot; data</em></span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · PERCEPTION -->
+  <section class="sheet" id="safety" data-title="Perception &amp; safety" data-scale="1:200" data-view="Perspective" style="--h:270">
+    <div class="pin">
+      <div class="copy copy--left">
+        <div class="sheet-tag"><b>03</b><span>Perception</span></div>
+        <h2>Eyes on every metre. Every second.</h2>
+        <p>Lidar detection and front and rear cameras keep watch over the working area. When something enters the path, the AgBot slows&nbsp;&mdash; then stops&nbsp;&mdash; long before it matters.</p>
+        <ul class="legend" data-at="0.3">
+          <li><i class="sw sw--green"></i><span>Monitor</span><em>Track everything in range</em></li>
+          <li><i class="sw sw--amber"></i><span>Slow</span><em>Reduce speed, keep watching</em></li>
+          <li><i class="sw sw--red"></i><span>Stop</span><em>Halt until the path is clear</em></li>
+        </ul>
+        <p class="caption" data-at="0.3">Simulated lidar scan. Zone geometry is illustrative.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · MISSION -->
+  <section class="sheet" id="traxwise" data-title="Mission plan &middot; TraXwise" data-scale="1:5000" data-view="Plan" style="--h:310">
+    <div class="pin">
+      <div class="copy copy--left">
+        <div class="sheet-tag"><b>04</b><span>TraXwise mission</span></div>
+        <h2>Plan it once. It works while you sleep.</h2>
+        <p>Missions are prepared in TraXwise, stored in the cloud and sent to the machine over the air. Draw the field, choose the implement&nbsp;&mdash; the route takes care of itself.</p>
+        <div class="planner interactive" data-at="0.12">
+          <div class="planner__head"><span>Route preview</span><span class="live"><i></i>Live</span></div>
+          <label class="ctl">
+            <span class="ctl__k">Working width</span><output data-out="width">6.0&nbsp;m</output>
+            <input type="range" min="3" max="12" step="0.5" value="6" data-ctl="width" aria-label="Working width in metres">
+          </label>
+          <label class="ctl">
+            <span class="ctl__k">Driving direction</span><output data-out="angle">32&deg;</output>
+            <input type="range" min="0" max="179" step="1" value="32" data-ctl="angle" aria-label="Driving direction in degrees">
+          </label>
+          <button class="btn btn--primary btn--block" type="button" data-optimise>Optimise route</button>
+          <dl class="readouts">
+            <div><dt>Field</dt><dd data-r="area">&ndash;</dd></div>
+            <div><dt>Swaths</dt><dd data-r="swaths">&ndash;</dd></div>
+            <div><dt>Route</dt><dd data-r="km">&ndash;</dd></div>
+            <div><dt>Est. time</dt><dd data-r="time">&ndash;</dd></div>
+            <div class="wide"><dt>Field efficiency</dt><dd data-r="eff">&ndash;</dd><span class="meter"><i data-r="effbar"></i></span></div>
+          </dl>
+          <p class="caption">Concept preview. Assumes 8&nbsp;km/h working speed and 22&nbsp;s per headland turn.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · SOIL -->
+  <section class="sheet" id="soil" data-title="Soil stress &middot; A&ndash;A" data-scale="1:50" data-view="Section" style="--h:240">
+    <div class="pin">
+      <div class="copy copy--left copy--top copy--narrow">
+        <div class="sheet-tag"><b>05</b><span>Section A&ndash;A</span></div>
+        <h2>Spread the load. Spare the soil.</h2>
+        <p>Long rubber tracks put the machine&rsquo;s weight over a far larger footprint. Pressure stays in the topsoil, which recovers&nbsp;&mdash; instead of reaching the subsoil, where compaction lasts for years.</p>
+      </div>
+      <div class="soilcard" data-at="0.35">
+        <p class="soilcard__k">Vertical stress at 50&nbsp;cm depth</p>
+        <div class="soilcard__row soilcard__row--bad"><span>Conventional tyre</span><b data-soil="tyre">94</b><em>kPa</em><i>&times;</i></div>
+        <div class="soilcard__row soilcard__row--good"><span>AgBot track</span><b data-soil="track">36</b><em>kPa</em><i>&check;</i></div>
+        <p class="caption">Guideline: keep subsoil stress below 50&nbsp;kPa at 50&nbsp;cm. Illustrative 2D Boussinesq model &mdash; equal load, 0.55&nbsp;m tyre contact vs 2.4&nbsp;m track contact.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 · SHIFT -->
+  <section class="sheet" id="shift" data-title="Duty cycle &middot; 24 h" data-scale="&mdash;" data-view="Perspective" style="--h:230">
+    <div class="pin">
+      <div class="copy copy--right">
+        <div class="sheet-tag"><b>06</b><span>Duty cycle</span></div>
+        <h2>A working day measured in tanks, not hours.</h2>
+        <p>Up to 20 hours of continuous work on one tank at 75% engine load, and up to 2,000 operational hours a year. Dusk is not a deadline.</p>
+        <div class="dialwrap" data-at="0.08">
+          <svg class="dial" viewBox="-200 -200 400 400" role="img" aria-label="24-hour dial: an operator shift of about ten hours compared with up to twenty hours of AgBot work on one tank"></svg>
+          <div class="dial__center"><b data-dial="h">0</b><span>hours on<br>one tank</span></div>
+          <ul class="dial__legend">
+            <li><i class="sw sw--line"></i>Typical operator shift</li>
+            <li><i class="sw sw--green"></i>AgBot, one tank</li>
+            <li><i class="sw sw--hatch"></i>Night</li>
+          </ul>
+        </div>
+      </div>
+      <div class="fieldlog" data-at="0.55">
+        <figure>
+          <b>1,200</b><span>operating hours in the very first year</span>
+          <figcaption>Bio Feldgem&uuml;se Antoniushof &middot; 170&nbsp;ha &middot; Germany</figcaption>
+        </figure>
+        <figure>
+          <b>600+</b><span>working hours in three and a half months</span>
+          <figcaption>SCEA du Tr&eacute;sor &middot; AgBot T2</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 · FLEET -->
+  <section class="sheet sheet--fleet" id="agbots" data-title="Product range" data-scale="NTS" data-view="Isometric" style="--h:200">
+    <div class="pin">
+      <div class="copy copy--center">
+        <div class="sheet-tag"><b>07</b><span>Product range</span></div>
+        <h2>One way of thinking. Four ways to work.</h2>
+      </div>
+      <div class="fleet interactive" data-at="0.02">
+        <article class="card" data-variant="t2-5">
+          <div class="card__view"></div>
+          <header><span class="card__no">AGX&#8209;T25</span><span class="card__use">Broad&#8209;acre arable</span></header>
+          <h3>AgBot T2 <span>5&nbsp;Series</span></h3>
+          <p>Diesel&#8209;electric drive on soil&#8209;preserving tracks, adjustable from 1.90 to 3.20&nbsp;m.</p>
+        </article>
+        <article class="card" data-variant="t2-7">
+          <div class="card__view"></div>
+          <header><span class="card__no">AGX&#8209;T27</span><span class="card__use">Heavy arable</span></header>
+          <h3>AgBot T2 <span>7&nbsp;Series</span></h3>
+          <p>The T2 platform in its most powerful form, for the biggest implements and the longest days.</p>
+        </article>
+        <article class="card" data-variant="w3">
+          <div class="card__view"></div>
+          <header><span class="card__no">AGX&#8209;W32</span><span class="card__use">Orchards &amp; vineyards</span></header>
+          <h3>AgBot W3 <span>2&nbsp;Series</span></h3>
+          <p>Three wheels, low weight, compact and agile&nbsp;&mdash; for orchards, vineyards and tree nurseries.</p>
+        </article>
+        <article class="card" data-variant="w4">
+          <div class="card__view"></div>
+          <header><span class="card__no">AGX&#8209;W42</span><span class="card__use">Specialty crops</span></header>
+          <h3>AgBot W4 <span>2&nbsp;Series</span></h3>
+          <p>A four&#8209;wheel configuration with a compact footprint for permanent crops.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 · SIGN-OFF -->
+  <section class="sheet sheet--end" id="contact" data-title="Approval" data-scale="&mdash;" data-view="Isometric" style="--h:150">
+    <div class="pin">
+      <div class="signoff">
+        <div class="sheet-tag"><b>08</b><span>Approval</span></div>
+        <h2>Ready to put your farm on the drawing board?</h2>
+        <p>See an AgBot work your own ground. Book a field demonstration with a specialist near you.</p>
+        <div class="approval interactive">
+          <div class="approval__grid">
+            <div><span>Project</span><b>Your farm</b></div>
+            <div><span>Machine</span><b>AgBot T2 &middot; W3 &middot; W4</b></div>
+            <div><span>Drawn</span><b>AgXeed</b></div>
+            <div><span>Date</span><b data-today>&ndash;</b></div>
+            <div class="approval__sign"><span>Approved</span><b class="approval__line"></b></div>
+          </div>
+          <button class="btn btn--primary btn--big" type="button" data-approve>Approve &amp; book a field demo</button>
+          <a class="approval__next" href="https://www.agxeed.com/" target="_blank" rel="noopener">Find a dealer on agxeed.com <span class="arr">&rarr;</span></a>
+          <div class="stamp" aria-hidden="true">
+            <span class="stamp__top">AgXeed</span>
+            <span class="stamp__main">Approved</span>
+            <span class="stamp__sub">for field demo &middot; <i data-today>&ndash;</i></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer__grid">
+    <div class="footer__brand"><span class="brand__word">Ag<b>X</b>eed</span><p>Freedom to farm. Power to grow.</p></div>
+    <nav aria-label="Footer"><h4>Solutions</h4><a href="#machine">How it works</a><a href="#agbots">AgBots</a><a href="#safety">Safety</a><a href="#soil">Soil</a></nav>
+    <nav aria-label="Software"><h4>TraXwise</h4><a href="#traxwise">Mission planning</a><a href="#traxwise">Monitoring</a></nav>
+    <nav aria-label="Company"><h4>Our story</h4><a href="#contact">About</a><a href="#contact">Find a dealer</a><a href="#contact">Careers</a></nav>
+  </div>
+  <div class="footer__base">
+    <span>Concept website proposal for AgXeed B.V. &middot; 2026 &middot; Not an official AgXeed website.</span>
+    <span class="footer__mono">Drawing set AGX&#8209;01 &middot; Rev C &middot; Sheets 00&ndash;08</span>
+  </div>
+</footer>
+
+<noscript><style>.loader{display:none}</style></noscript>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

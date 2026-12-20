@@ -1,0 +1,27 @@
+{
+  "name": "agxeed-concept",
+  "version": "1.0.0",
+  "description": "AgXeed — concept website",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --watch",
+    "serve": "python3 -m http.server 4173 --directory dist"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AlexWilder-Dev/agxeed.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AlexWilder-Dev/agxeed/issues"
+  },
+  "homepage": "https://github.com/AlexWilder-Dev/agxeed#readme",
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "d3-contour": "^4.0.3",
+    "esbuild": "^0.24.2",
+    "three": "^0.171.0"
+  },
+  "private": true,
+  "type": "module"
+}
