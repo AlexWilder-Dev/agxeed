@@ -37,7 +37,9 @@ async function boot() {
   // the page is already painted (no loader); build only what the first screen needs
   await nextFrame();
   const stage = new Stage($('#gl'));
+  await nextFrame();
   const bot = new AgBot('t2-5');
+  await nextFrame();
   const phantom = buildPhantomCab();
   const gaugeDim = new GaugeDim(bot);
   const cones = buildLightCones(bot);
@@ -250,7 +252,12 @@ function start({ stage, bot, phantom, gaugeDim, cones }) {
   };
   // background queue, nearest sections first
   (async () => {
-    await nextFrame();
+    // keep the first seconds quiet: start on the first interaction, or after 5 s
+    await new Promise((r) => {
+      const go = () => { for (const ev of ['scroll', 'wheel', 'pointermove', 'pointerdown', 'keydown', 'touchstart']) removeEventListener(ev, go); r(); };
+      for (const ev of ['scroll', 'wheel', 'pointermove', 'pointerdown', 'keydown', 'touchstart']) addEventListener(ev, go, { passive: true, once: true });
+      setTimeout(go, 5000);
+    });
     await idle();
     for (const name of ['lidar', 'mission', 'soil', 'fleet']) {
       await idle();
@@ -357,8 +364,11 @@ function start({ stage, bot, phantom, gaugeDim, cones }) {
   function frame(now) {
     requestAnimationFrame(frame);
     // pace: full rate while someone is interacting, 30 fps when idle, 20 fps without a GPU
-    const minGap = stage.lowPower ? 48 : now - lastInput > 6000 ? 31 : 0;
+    const idleFor = now - lastInput;
+    const minGap = stage.lowPower ? 48 : idleFor > 6000 ? 31 : 0;
     if (now - lastT < minGap) return;
+    // without a GPU, stop drawing once the page is at rest; any input wakes it
+    if (stage.lowPower && shown && idleFor > 2500) { lastT = now; return; }
     const dt = Math.min(0.1, (now - lastT) / 1000);
     const interval = now - lastT;
     lastT = now;
@@ -397,9 +407,10 @@ function start({ stage, bot, phantom, gaugeDim, cones }) {
     if (covered) return; // the footer covers the scene: nothing to draw
 
     // intro: sketch, then solid
-    const draw = REDUCED ? 1.12 : easeInOut(range(introT, 0.2, 3.0)) * 1.12;
-    const gridReveal = REDUCED ? 1 : easeOut(range(introT, 0, 1.8));
-    S.heroUi = d.heroUi * (REDUCED ? 1 : range(introT, 2.8, 3.6));
+    const still = REDUCED || stage.lowPower;
+    const draw = still ? 1.12 : easeInOut(range(introT, 0.2, 3.0)) * 1.12;
+    const gridReveal = still ? 1 : easeOut(range(introT, 0, 1.8));
+    S.heroUi = d.heroUi * (still ? 1 : range(introT, 2.8, 3.6));
 
     // day / night
     stage.setDark(d.dark);
@@ -429,7 +440,7 @@ function start({ stage, bot, phantom, gaugeDim, cones }) {
     bot.setExplode(d.explode);
     if (s < 0.95) {
       gaugeT += dt;
-      gauge = REDUCED ? 2.25 : gaugeAt((gaugeT % 9) / 9);
+      gauge = still ? 2.25 : gaugeAt((gaugeT % 9) / 9);
     } else gauge = damp(gauge, V.gauge, 3, dt);
     bot.setGauge(gauge);
     if (S.heroUi > 0.004) {

@@ -44,7 +44,7 @@ export class Stage {
       stencil: false,
       alpha: false,
     });
-    this.maxPixels = this.lowPower ? 0.7e6 : 3.4e6; // device-pixel budget for very large or very dense screens
+    this.maxPixels = this.lowPower ? 0.45e6 : 3.4e6; // device-pixel budget for very large or very dense screens
     this.dprScale = 1;
     this.scene = new THREE.Scene();
     this.bg = col(C.paper);

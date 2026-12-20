@@ -134,7 +134,7 @@ h2 { font-size: clamp(30px, 3.05vw, 50px); line-height: 0.98; margin: 14px 0 20p
 /* ------------------------------------------------------------------ hero */
 .hero__copy { position: absolute; left: var(--padx); top: 50%; transform: translateY(-44%); width: min(780px, 56vw); }
 .hero__title { font-size: clamp(44px, 5vw, 90px); line-height: 0.92; letter-spacing: -0.02em; margin: 18px 0 26px; }
-.hero__title .green { color: var(--green); }
+.hero__title .green { color: #3d9843; } /* brand green, deepened to 3.2:1 for large text on white */
 .mask { display: block; overflow: hidden; padding: 0.04em 0 0.05em; margin: -0.04em 0 -0.05em; }
 .mask > span { display: inline-block; }
 .js .mask > span { animation: rise 1.1s var(--ease) 0.05s both; }
