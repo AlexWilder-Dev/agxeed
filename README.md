@@ -11,13 +11,42 @@ Live: https://alexwilder-dev.github.io/agxeed/ (noindex). The site deploys from 
 
 ## View it
 
-```bash
-open dist/index.html          # macOS; on any OS, double-click it or drag it into Chrome, Edge, Safari or Firefox
-```
-
-`dist/index.html` is a single self-contained file of about 0.8 MB with JS, CSS, fonts and logos inlined. It needs no server and works offline.
+- **Online:** the live link above.
+- **Offline, single file:** `dist/offline.html` has everything inlined. Double-click it to present without a network.
 
 **Presenting:** press <kbd>→</kbd> and <kbd>←</kbd> to glide between the key moment of each section. Ordinary scrolling still works everywhere.
+
+## Performance
+
+Lighthouse on the live site:
+
+| | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| Desktop | 100 | 100 | 100 | 63* |
+| Mobile (emulated, no GPU) | 72–86 | 100 | 100 | 63* |
+
+\* The only SEO failure is the deliberate `noindex` for the pitch. Remove the `robots` meta tag in `src/index.html` for production.
+
+Desktop timings: LCP 0.3–0.5 s, Total Blocking Time 30–60 ms, CLS 0. The whole page is 222 KB transferred.
+
+How it gets there:
+
+- **First paint in one response.**
+  - The 53 KB (gzipped) HTML carries the CSS, the font and the logos. The font is Archivo, cut to the glyphs, weights and widths used: 90 KB → 32 KB.
+  - The 3D app loads with `defer` from a cache-busted file, so the page paints before any JavaScript runs.
+  - There is no loader.
+- **Hero first, everything else later.**
+  - Only the hero machine is built at start, and its shaders compile in a separate task.
+  - The lidar, route planner, soil and range scenes build in idle-time slices once you interact (or after 5 s). Any of them builds at once if you jump straight to its section.
+- **Cheap rendering.**
+  - Daylight sections draw straight to the canvas.
+  - The bloom and grain chain is created lazily and used only for the navy night sections.
+  - A pixel budget caps very large and very dense screens, and resolution adapts when frames run long.
+  - The page drops to 30 fps when idle and stops drawing when the footer covers the scene.
+- **No-GPU devices** (VMs, remote desktops, test rigs) are detected and get a lighter mode: fewer lidar points, no post-processing, animations shown complete, and no drawing while the page is at rest.
+- **DOM work kept small.** Layout reads are batched before writes, and labels and classes are only touched when they change.
+
+For production, serve `dist/assets/*` with a long, immutable cache lifetime: the filenames are content-hashed. GitHub Pages fixes caching at 10 minutes.
 
 ## Sections
 
@@ -37,7 +66,7 @@ open dist/index.html          # macOS; on any OS, double-click it or drag it int
 
 ```bash
 npm install
-npm run build     # → dist/index.html
+npm run build     # → dist/index.html, dist/assets/app.<hash>.js, dist/offline.html
 npm run dev       # rebuild on change
 npm run serve     # http://localhost:4173
 ```
@@ -56,7 +85,7 @@ src/
   ui/*                              projected labels, dial, range viewports
 ```
 
-Built with three.js, d3-contour, esbuild and Archivo, a free stand-in for AgXeed's FatFrank and Indivisible.
+Built with three.js, d3-contour, esbuild and Archivo, a free stand-in for AgXeed's FatFrank and Indivisible. The font subset in `src/fonts/` was made with fontTools (`varLib.instancer` + `pyftsubset`).
 
 ## What is factual and what is illustrative
 
