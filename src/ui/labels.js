@@ -32,7 +32,10 @@ export class Labels {
         if (p.z > 1) o = 0;
         it.x = (p.x * 0.5 + 0.5) * w;
         it.y = (-p.y * 0.5 + 0.5) * h;
-        if (o > 0.004) it.el.style.transform = `translate3d(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px, 0)`;
+        if (o > 0.004) {
+          const tf = `translate3d(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px, 0)`;
+          if (tf !== it.tf) { it.el.style.transform = tf; it.tf = tf; }
+        }
         if (it.onUpdate) it.onUpdate(it);
       }
       const oo = Math.round(Math.max(0, Math.min(1, o)) * 100) / 100;

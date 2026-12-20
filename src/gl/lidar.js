@@ -74,7 +74,7 @@ function zoneLoop(front, rear, side, r, y = 0.02) {
 }
 
 export class Lidar {
-  constructor({ sensor = [0.2, 2.55, 0], channels = 40, steps = 1200 } = {}) {
+  constructor({ sensor = [0.2, 2.55, 0], channels = 40, steps = 1200, sync = true } = {}) {
     this.group = new THREE.Group();
     this.sensor = new THREE.Vector3(...sensor);
     const { prims, person } = sceneObjects();
@@ -89,49 +89,12 @@ export class Lidar {
     elev.push(-1.2 * (Math.PI / 180), 0.6 * (Math.PI / 180), 2.5 * (Math.PI / 180));
     this.channels = elev.length;
     this.steps = steps;
-    const pos = [], az = [], kind = [], dist = [], rnd = [];
     this.hits = new Float32Array(this.channels * steps * 3).fill(NaN);
-    const d = new THREE.Vector3();
-    const botMin = [-2.9, 0, -1.5], botMax = [2.35, 2.7, 1.5];
-    for (let s = 0; s < steps; s++) {
-      const a = (s / steps) * TAU;
-      for (let c = 0; c < this.channels; c++) {
-        const e = elev[c];
-        d.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a));
-        let t = d.y < 0 ? -O.y / d.y : Infinity;
-        let k = 0;
-        let fuzz = 0;
-        for (const p of prims) {
-          const tp = hitPrim(p, O, d);
-          if (tp < t) { t = tp; k = p.kind; fuzz = p.fuzz || 0; }
-        }
-        if (t > 46) continue;
-        const x = O.x + d.x * t, y = O.y + d.y * t, z = O.z + d.z * t;
-        // the machine's own body blocks these
-        if (x > botMin[0] && x < botMax[0] && z > botMin[2] && z < botMax[2] && y < botMax[1]) continue;
-        const j = (rand() - 0.5) * fuzz;
-        const px = x + j, py = (k === 0 ? cropRow(z) : y + (rand() - 0.5) * fuzz), pz = z + (rand() - 0.5) * fuzz;
-        pos.push(px, py, pz);
-        az.push(a);
-        kind.push(k);
-        dist.push(Math.hypot(x - O.x, z - O.z));
-        rnd.push(rand());
-        const hi = (c * steps + s) * 3;
-        this.hits[hi] = px; this.hits[hi + 1] = py; this.hits[hi + 2] = pz;
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('aAz', new THREE.Float32BufferAttribute(az, 1));
-    geo.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1));
-    geo.setAttribute('aDist', new THREE.Float32BufferAttribute(dist, 1));
-    geo.setAttribute('aRand', new THREE.Float32BufferAttribute(rnd, 1));
+    this._scan = { pos: [], az: [], kind: [], dist: [], rnd: [], elev, prims, rand, O };
+    this._gen = this._cast();
+    this.ready = false;
     this.pointMat = lidarMaterial();
-    this.points = new THREE.Points(geo, this.pointMat);
-    this.points.renderOrder = 5;
-    this.points.frustumCulled = false;
-    this.group.add(this.points);
-    this.count = pos.length / 3;
+    if (sync) this.complete();
 
     // live laser fan: one line per channel at the current azimuth
     const fanGeo = new THREE.BufferGeometry();
@@ -212,6 +175,75 @@ export class Lidar {
     this.set({ opacity: 0, zones: 0, detect: 0, cams: 0 });
   }
 
+  /** the scan itself: ray-cast every channel at every azimuth step, yielding in slices so it never blocks */
+  *_cast() {
+    const { pos, az, kind, dist, rnd, elev, prims, rand, O } = this._scan;
+    const steps = this.steps;
+    const d = new THREE.Vector3();
+    const botMin = [-2.9, 0, -1.5], botMax = [2.35, 2.7, 1.5];
+    for (let s = 0; s < steps; s++) {
+      const a = (s / steps) * TAU;
+      for (let c = 0; c < this.channels; c++) {
+        const e = elev[c];
+        d.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a));
+        let t = d.y < 0 ? -O.y / d.y : Infinity;
+        let k = 0;
+        let fuzz = 0;
+        for (const p of prims) {
+          const tp = hitPrim(p, O, d);
+          if (tp < t) { t = tp; k = p.kind; fuzz = p.fuzz || 0; }
+        }
+        if (t > 46) continue;
+        const x = O.x + d.x * t, y = O.y + d.y * t, z = O.z + d.z * t;
+        // the machine's own body blocks these
+        if (x > botMin[0] && x < botMax[0] && z > botMin[2] && z < botMax[2] && y < botMax[1]) continue;
+        const j = (rand() - 0.5) * fuzz;
+        const px = x + j, py = (k === 0 ? cropRow(z) : y + (rand() - 0.5) * fuzz), pz = z + (rand() - 0.5) * fuzz;
+        pos.push(px, py, pz);
+        az.push(a);
+        kind.push(k);
+        dist.push(Math.hypot(x - O.x, z - O.z));
+        rnd.push(rand());
+        const hi = (c * steps + s) * 3;
+        this.hits[hi] = px; this.hits[hi + 1] = py; this.hits[hi + 2] = pz;
+      }
+      if (s % 150 === 149) yield;
+    }
+  }
+  _finishPoints() {
+    const { pos, az, kind, dist, rnd } = this._scan;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('aAz', new THREE.Float32BufferAttribute(az, 1));
+    geo.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1));
+    geo.setAttribute('aDist', new THREE.Float32BufferAttribute(dist, 1));
+    geo.setAttribute('aRand', new THREE.Float32BufferAttribute(rnd, 1));
+    this.points = new THREE.Points(geo, this.pointMat);
+    this.points.renderOrder = 5;
+    this.points.frustumCulled = false;
+    this.group.add(this.points);
+    this.count = pos.length / 3;
+    this._scan = null;
+    this.ready = true;
+  }
+  /** finish the scan now (used when someone scrolls straight to the section) */
+  complete() {
+    if (this.ready) return this;
+    for (const _ of this._gen);
+    this._finishPoints();
+    return this;
+  }
+  /** finish the scan in slices, yielding to the page between them */
+  async completeAsync(yieldFn) {
+    if (this.ready) return this;
+    for (const _ of this._gen) {
+      await yieldFn();
+      if (this.ready) return this;
+    }
+    if (!this.ready) this._finishPoints();
+    return this;
+  }
+
   set({ opacity, zones, detect, cams, reveal }) {
     if (opacity !== undefined) {
       this.pointMat.uniforms.uOpacity.value = opacity;
@@ -229,6 +261,7 @@ export class Lidar {
   }
 
   update(dt, dpr) {
+    if (!this.ready) return;
     this.sweep = (this.sweep + dt * 2.2) % TAU;
     this.pointMat.uniforms.uSweep.value = this.sweep;
     this.pointMat.uniforms.uSize.value = dpr;

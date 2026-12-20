@@ -8,14 +8,44 @@ import { C, col, FinalShader } from './materials.js';
 
 const D2R = Math.PI / 180;
 
-/** Renderer, post chain and an orbit-style camera rig driven by plain numbers. */
+/**
+ * Is WebGL running on a software rasteriser (no GPU: VMs, remote desktops, headless test rigs)?
+ * Probed on a throwaway context so the real one can be created with the right settings.
+ */
+function softwareGL() {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Renderer, camera rig and an on-demand post chain.
+ * Daylight sections render straight to the canvas (MSAA, no extra passes);
+ * the bloom/grain chain is only built and used for the navy night sections.
+ */
 export class Stage {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-    this.maxDpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.dpr = this.maxDpr;
-    this.renderer.setPixelRatio(this.dpr);
+    const save = navigator.connection?.saveData === true;
+    // ?hq forces full quality (used to render the link-preview image on a GPU-less machine)
+    this.lowPower = !new URLSearchParams(location.search).has('hq') && (save || softwareGL());
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: !this.lowPower,
+      powerPreference: 'high-performance',
+      stencil: false,
+      alpha: false,
+    });
+    this.maxPixels = this.lowPower ? 0.7e6 : 3.4e6; // device-pixel budget for very large or very dense screens
+    this.dprScale = 1;
     this.scene = new THREE.Scene();
     this.bg = col(C.paper);
     this.bgNight = col(C.navy);
@@ -28,42 +58,56 @@ export class Stage {
     this.ink = col(C.inkLight);
     this.inkLight = col(C.inkLight);
     this.inkDark = col(C.inkDark);
+    this.dark = 0;
     this.camera = new THREE.PerspectiveCamera(28, 1, 0.1, 800);
     this.rig = { az: 34, el: 17, r: 15, tx: 0, ty: 1.1, tz: 0, fov: 28, sx: 0, sy: 0 };
-
-    // HDR target so only pen tips / signal lights cross the bloom threshold.
-    // MSAA only on the buffer the scene is drawn into (RenderPass writes to renderTarget2).
-    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.dpr > 1.5 ? 2 : 4 });
-    this.composer = new EffectComposer(this.renderer, rt);
-    this.composer.renderTarget1.samples = 0;
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.25, 0.42, 1.2);
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
-    this.final = new ShaderPass(FinalShader);
-    this.composer.addPass(this.final);
-
+    this.composer = null;
     this.size = new THREE.Vector2();
     this.resize();
     window.addEventListener('resize', () => this.resize());
   }
 
-  resize() {
+  get dpr() {
     const w = window.innerWidth, h = window.innerHeight;
+    const budget = Math.sqrt(this.maxPixels / (w * h));
+    return Math.max(0.5, Math.min(window.devicePixelRatio || 1, 2, budget) * this.dprScale);
+  }
+
+  /** build the night-time post chain (bloom + grain) the first time it's needed */
+  ensurePost() {
+    if (this.composer || this.lowPower) return;
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.dpr > 1.5 ? 2 : 4 });
+    this.composer = new EffectComposer(this.renderer, rt);
+    this.composer.renderTarget1.samples = 0; // only the scene buffer (renderTarget2) needs MSAA
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.7, 0.42, 0.88);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+    this.final = new ShaderPass(FinalShader);
+    this.composer.addPass(this.final);
+    this.resize();
+  }
+
+  resize() {
+    const w = window.innerWidth, h = window.innerHeight, dpr = this.dpr;
     this.size.set(w, h);
-    this.renderer.setPixelRatio(this.dpr);
+    this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
-    this.composer.setPixelRatio(this.dpr);
-    this.composer.setSize(w, h);
-    this.final.uniforms.uRes.value.set(w * this.dpr, h * this.dpr);
+    if (this.composer) {
+      this.composer.setPixelRatio(dpr);
+      this.composer.setSize(w, h);
+      this.final.uniforms.uRes.value.set(w * dpr, h * dpr);
+    }
     this.camera.aspect = w / h;
     this.applyRig();
   }
 
-  setDpr(d) {
-    if (Math.abs(d - this.dpr) < 0.01) return;
-    this.dpr = d;
+  /** step resolution down when frames run long (never below half) */
+  degrade() {
+    if (this.dprScale <= 0.55) return false;
+    this.dprScale = Math.max(0.5, this.dprScale - 0.15);
     this.resize();
+    return true;
   }
 
   /** place the camera from spherical rig values; sx/sy shift the framing without perspective change */
@@ -84,20 +128,31 @@ export class Stage {
     cam.updateMatrixWorld();
   }
 
-  /** 0 = day: white paper, navy ink. 1 = night: brand navy, pale ink, more glow. */
+  /** 0 = day: white paper, navy ink. 1 = night: brand navy, pale ink, glow. */
   setDark(d) {
     this.dark = d;
     this.scene.background.copy(this.bg).lerp(this.bgNight, d);
     this.ink.copy(this.inkLight).lerp(this.inkDark, d);
     this.hemi.intensity = 2.2 - 1.3 * d;
     this.key.intensity = 1.7 - 1.0 * d;
-    this.bloom.strength = 0.22 + 0.5 * d;
-    this.bloom.threshold = 1.2 - 0.32 * d;
-    this.final.uniforms.uDark.value = d;
+    if (this.composer) {
+      this.bloom.strength = 0.7 * d;
+      this.final.uniforms.uDark.value = d;
+    }
   }
 
   render(t) {
-    this.final.uniforms.uTime.value = t;
-    this.composer.render();
+    if (this.dark > 0.01 && this.composer) {
+      this.final.uniforms.uTime.value = t;
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
+  /** compile shaders for new objects ahead of time so scrolling into a section never hitches */
+  precompile(object) {
+    const r = this.renderer;
+    return r.compileAsync ? r.compileAsync(object, this.camera, this.scene).catch(() => {}) : Promise.resolve();
   }
 }

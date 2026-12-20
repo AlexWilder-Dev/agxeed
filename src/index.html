@@ -7,17 +7,31 @@
 <meta name="description" content="AgBots are autonomous tractors that plan, sense and work your fields almost round-the-clock. Less labour, lower costs, healthier soil.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AgXeed">
+<meta property="og:title" content="AgXeed — Freedom to farm. Power to grow.">
+<meta property="og:description" content="Autonomous AgBots that plan, sense and work your fields almost round-the-clock. Less labour, lower costs, healthier soil.">
+<meta property="og:url" content="https://alexwilder-dev.github.io/agxeed/">
+<meta property="og:image" content="https://alexwilder-dev.github.io/agxeed/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The AgXeed AgBot T2 autonomous tractor beside the headline Freedom to farm. Power to grow.">
+<meta name="twitter:card" content="summary_large_image">
+<script>document.documentElement.classList.add('js')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"AgXeed B.V.","url":"https://www.agxeed.com/","logo":"https://www.agxeed.com/wp-content/uploads/2025/09/AgXeed.webp","slogan":"Freedom to farm. Power to grow.","email":"info@agxeed.com","address":{"@type":"PostalAddress","streetAddress":"Horsterweg 66A","postalCode":"5971 NG","addressLocality":"Grubbenvorst","addressCountry":"NL"},"sameAs":["https://www.linkedin.com/company/agxeed","https://www.youtube.com/@agxeed"]}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 7v14l-12 7-12-7V9z' fill='%2361b364'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./styles.css">
 </head>
-<body class="is-loading">
+<body>
+<a class="skip" href="#content">Skip to content</a>
 
 <canvas id="gl" aria-hidden="true"></canvas>
 <svg id="overlay" aria-hidden="true"></svg>
 <div id="labels" aria-hidden="true"></div>
 
 <header class="nav">
-  <a class="brand" href="#top" aria-label="AgXeed — home"><img src="./assets/agxeed-logo.webp" alt="AgXeed" width="150" height="37"></a>
+  <a class="brand" href="#top" aria-label="AgXeed — home"><img src="./assets/agxeed-logo.webp" alt="AgXeed" width="150" height="37" fetchpriority="high"></a>
   <nav class="nav__links" aria-label="Sections">
     <a href="#machine">The AgBot</a>
     <a href="#safety">Safety</a>
@@ -31,17 +45,12 @@
   </div>
 </header>
 
-<div class="loader" aria-hidden="true">
-  <img src="./assets/agxeed-logo.webp" alt="" width="180" height="44">
-  <div class="loader__bar"><i></i></div>
-</div>
-
 <main id="top">
 
   <!-- 00 · HERO -->
   <section class="sheet sheet--hero" id="hero" style="--h:170">
     <div class="pin">
-      <div class="hero__copy">
+      <div class="hero__copy" id="content" tabindex="-1">
         <p class="eyebrow reveal">Autonomous AgBots</p>
         <h1 class="hero__title">
           <span class="mask"><span>Freedom to farm.</span></span>
@@ -150,7 +159,7 @@
             <div><dt>Passes</dt><dd data-r="swaths">&ndash;</dd></div>
             <div><dt>Distance</dt><dd data-r="km">&ndash;</dd></div>
             <div><dt>Time</dt><dd data-r="time">&ndash;</dd></div>
-            <div class="wide"><dt>Time spent working</dt><dd data-r="eff">&ndash;</dd><span class="meter"><i data-r="effbar"></i></span></div>
+            <div class="wide"><dt>Time spent working</dt><dd><span data-r="eff">&ndash;</span><span class="meter" aria-hidden="true"><i data-r="effbar"></i></span></dd></div>
           </dl>
           <p class="caption">Route preview. Assumes 8&nbsp;km/h working speed and 22&nbsp;s per headland turn.</p>
           <a class="more" href="https://www.agxeed.com/traxwise/" target="_blank" rel="noopener">Explore TraXwise <span class="arr">&rarr;</span></a>
@@ -268,14 +277,14 @@
 <footer class="footer">
   <div class="footer__grid">
     <div class="footer__brand">
-      <img src="./assets/agxeed-logo-white.webp" alt="AgXeed" width="150" height="37">
+      <img src="./assets/agxeed-logo-white.webp" alt="AgXeed" width="150" height="37" loading="lazy" decoding="async">
       <p>Freedom to farm. Power to grow.</p>
       <address>AgXeed B.V.<br>Horsterweg 66A<br>5971 NG Grubbenvorst<br>The Netherlands</address>
     </div>
-    <nav aria-label="Solutions"><h4>Solutions</h4><a href="https://www.agxeed.com/solutions/how-it-all-works/" target="_blank" rel="noopener">How it all works</a><a href="https://www.agxeed.com/solutions/agbots/" target="_blank" rel="noopener">AgBots</a><a href="https://www.agxeed.com/use-cases/" target="_blank" rel="noopener">Use cases</a><a href="https://www.agxeed.com/solutions/control-units/" target="_blank" rel="noopener">Control units</a><a href="https://www.agxeed.com/agbot-cost-calculator/" target="_blank" rel="noopener">Savings calculator</a><a href="https://www.agxeed.com/succes-stories/" target="_blank" rel="noopener">Success stories</a><a href="https://www.agxeed.com/faq/" target="_blank" rel="noopener">FAQ</a></nav>
-    <nav aria-label="TraXwise"><h4>TraXwise</h4><a href="https://www.agxeed.com/traxwise/" target="_blank" rel="noopener">About TraXwise</a><a href="#traxwise">Try the route planner</a></nav>
-    <nav aria-label="Our story"><h4>Our story</h4><a href="https://www.agxeed.com/about-agxeed/" target="_blank" rel="noopener">About AgXeed</a><a href="https://www.agxeed.com/meet-the-team/" target="_blank" rel="noopener">Meet the team</a><a href="https://www.agxeed.com/about-agxeed/#awards" target="_blank" rel="noopener">Awards</a><a href="https://www.agxeed.com/partners/" target="_blank" rel="noopener">Our partners</a><a href="https://www.agxeed.com/news-and-events/" target="_blank" rel="noopener">News &amp; events</a><a href="https://www.agxeed.com/career/" target="_blank" rel="noopener">Careers</a></nav>
-    <nav aria-label="Contact"><h4>Contact</h4><a href="https://www.agxeed.com/contact/#Sales" target="_blank" rel="noopener">Contact sales</a><a href="https://www.agxeed.com/find-a-dealer/" target="_blank" rel="noopener">Find a dealer</a><a href="mailto:info@agxeed.com">info@agxeed.com</a><a href="https://www.linkedin.com/company/agxeed" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.youtube.com/@agxeed" target="_blank" rel="noopener">YouTube</a></nav>
+    <nav aria-label="Solutions"><h3>Solutions</h3><a href="https://www.agxeed.com/solutions/how-it-all-works/" target="_blank" rel="noopener">How it all works</a><a href="https://www.agxeed.com/solutions/agbots/" target="_blank" rel="noopener">AgBots</a><a href="https://www.agxeed.com/use-cases/" target="_blank" rel="noopener">Use cases</a><a href="https://www.agxeed.com/solutions/control-units/" target="_blank" rel="noopener">Control units</a><a href="https://www.agxeed.com/agbot-cost-calculator/" target="_blank" rel="noopener">Savings calculator</a><a href="https://www.agxeed.com/succes-stories/" target="_blank" rel="noopener">Success stories</a><a href="https://www.agxeed.com/faq/" target="_blank" rel="noopener">FAQ</a></nav>
+    <nav aria-label="TraXwise"><h3>TraXwise</h3><a href="https://www.agxeed.com/traxwise/" target="_blank" rel="noopener">About TraXwise</a><a href="#traxwise">Try the route planner</a></nav>
+    <nav aria-label="Our story"><h3>Our story</h3><a href="https://www.agxeed.com/about-agxeed/" target="_blank" rel="noopener">About AgXeed</a><a href="https://www.agxeed.com/meet-the-team/" target="_blank" rel="noopener">Meet the team</a><a href="https://www.agxeed.com/about-agxeed/#awards" target="_blank" rel="noopener">Awards</a><a href="https://www.agxeed.com/partners/" target="_blank" rel="noopener">Our partners</a><a href="https://www.agxeed.com/news-and-events/" target="_blank" rel="noopener">News &amp; events</a><a href="https://www.agxeed.com/career/" target="_blank" rel="noopener">Careers</a></nav>
+    <nav aria-label="Contact"><h3>Contact</h3><a href="https://www.agxeed.com/contact/#Sales" target="_blank" rel="noopener">Contact sales</a><a href="https://www.agxeed.com/find-a-dealer/" target="_blank" rel="noopener">Find a dealer</a><a href="mailto:info@agxeed.com">info@agxeed.com</a><a href="https://www.linkedin.com/company/agxeed" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.youtube.com/@agxeed" target="_blank" rel="noopener">YouTube</a></nav>
   </div>
   <div class="footer__base">
     <span>Concept website proposal for AgXeed B.V. &middot; 2026 &middot; Not an official AgXeed website.</span>
@@ -283,7 +292,6 @@
   </div>
 </footer>
 
-<noscript><style>.loader{display:none}</style></noscript>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
