@@ -39,7 +39,6 @@ function pitch(html) {
     ['<p>Freedom to farm. Power to grow.</p>', '<p>A website concept for AgXeed.</p>'],
     ['data-approve>Approve &amp; book a field demo</button>', 'data-approve>Approve this concept</button>'],
     ['<span class="stamp__sub">for field demo &middot; <i data-today>', '<span class="stamp__sub">concept sign&#8209;off &middot; <i data-today>'],
-    ['Find a dealer on agxeed.com <span class="arr">', 'Visit agxeed.com <span class="arr">'],
     ['now pick a date', 'concept signed off'],
   ];
   for (const [a, b] of swaps) {

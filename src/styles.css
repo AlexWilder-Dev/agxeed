@@ -95,6 +95,9 @@ main { position: relative; z-index: 5; }
 .nav__end { display: flex; align-items: center; gap: 22px; }
 .nav__lang { font: 400 10.5px/1 var(--mono); letter-spacing: 0.1em; color: var(--line-3); }
 .nav__lang i { font-style: normal; opacity: 0.5; padding: 0 2px; }
+.nav__lang b { font-weight: 400; color: var(--line); }
+.nav__lang a { color: var(--line-3); transition: color 0.3s; }
+.nav__lang a:hover { color: var(--green); }
 
 /* ------------------------------------------------------------------ buttons */
 .btn {
@@ -119,6 +122,11 @@ main { position: relative; z-index: 5; }
 .btn--block { width: 100%; }
 .btn--big { padding: 22px 30px; font-size: 13px; }
 .arr { display: inline-block; transition: transform 0.4s var(--ease); }
+.more { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; font: 500 11px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--green); padding: 4px 0; background: linear-gradient(var(--green), var(--green)) left bottom / 0 1px no-repeat; transition: background-size 0.45s var(--ease), color 0.3s; }
+.more:hover { background-size: 100% 1px; color: var(--green-2); }
+.more:hover .arr, .card:hover .card__link .arr, .approval__next:hover .arr { transform: translateX(4px); }
+.stats .more, .fieldlog .more { grid-column: 1 / -1; justify-self: start; margin-top: 0; }
+.planner .more { margin-top: 12px; }
 .btn:hover .arr { transform: translateY(3px); }
 
 /* ------------------------------------------------------------------ type */
@@ -197,7 +205,7 @@ h2 {
 @keyframes drip { to { top: 30px; } }
 
 /* ------------------------------------------------------------------ stats */
-.stats { position: absolute; left: var(--padx); bottom: calc(var(--frame) + 50px); width: min(600px, 44vw); display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 40px; }
+.stats { position: absolute; left: var(--padx); bottom: calc(var(--frame) + 68px); width: min(600px, 44vw); display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 40px; }
 .stat { border-top: 1px solid var(--line-4); padding-top: 14px; display: grid; gap: 4px; }
 .stat__k { font: 400 10px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--green); }
 .stat__n { font-weight: 300; font-stretch: 116%; font-size: clamp(34px, 3.2vw, 54px); letter-spacing: -0.04em; line-height: 1.04; font-variant-numeric: tabular-nums; }
@@ -296,6 +304,8 @@ input[type='range']:focus-visible { outline: 1px dashed var(--green); outline-of
 .card h3 { font-size: clamp(20px, 1.7vw, 28px); font-weight: 450; font-stretch: 110%; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 8px; }
 .card h3 span { font-weight: 300; color: var(--line-2); }
 .card p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--line-2); }
+.card__link { display: inline-flex; gap: 8px; margin-top: 14px; font: 500 10.5px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--green); }
+.card__link::after { content: ''; position: absolute; inset: 0; }
 .sheet--fleet .fleet[data-at] .card { opacity: 0; transform: translateY(30px); transition: opacity 0.8s var(--ease), transform 1s var(--ease), border-color 0.4s, background 0.4s; }
 .sheet--fleet .fleet.on .card { opacity: 1; transform: none; }
 .sheet--fleet .fleet.on .card:nth-child(2) { transition-delay: 0.08s; }
@@ -435,11 +445,13 @@ input[type='range']:focus-visible { outline: 1px dashed var(--green); outline-of
 
 /* ------------------------------------------------------------------ footer */
 .footer { position: relative; z-index: 7; background: var(--ink); border-top: 1px solid var(--line-4); padding: 72px var(--padx) 40px; }
-.footer__grid { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 40px; padding-bottom: 60px; }
+.footer__grid { display: grid; grid-template-columns: 1.6fr repeat(4, 1fr); gap: 40px; padding-bottom: 60px; }
 .footer__brand p { margin: 16px 0 0; color: var(--line-3); font-size: 14px; }
 .footer nav { display: grid; gap: 10px; align-content: start; font-size: 14px; color: var(--line-2); }
 .footer nav a:hover { color: var(--green); }
 .footer h4 { margin: 0 0 6px; font: 400 10px/1 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--line-3); }
+.footer__legal { display: flex; gap: 22px; }
+.footer__legal a:hover { color: var(--green); }
 .footer__base { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; border-top: 1px solid var(--line-5); padding-top: 24px; font: 400 10.5px/1.5 var(--mono); letter-spacing: 0.04em; color: var(--line-3); }
 
 /* ------------------------------------------------------------------ responsive */
