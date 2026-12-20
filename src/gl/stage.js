@@ -17,9 +17,17 @@ export class Stage {
     this.dpr = this.maxDpr;
     this.renderer.setPixelRatio(this.dpr);
     this.scene = new THREE.Scene();
-    this.bg = col(C.bg);
-    this.bgNight = col(C.bgNight);
+    this.bg = col(C.paper);
+    this.bgNight = col(C.navy);
     this.scene.background = this.bg.clone();
+    // soft studio light for the solid finishes: open sky above, warm field bounce below, a key light front-left
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0xc9bfa9, 2.2);
+    this.key = new THREE.DirectionalLight(0xffffff, 1.7);
+    this.key.position.set(6, 10, 7);
+    this.scene.add(this.hemi, this.key);
+    this.ink = col(C.inkLight);
+    this.inkLight = col(C.inkLight);
+    this.inkDark = col(C.inkDark);
     this.camera = new THREE.PerspectiveCamera(28, 1, 0.1, 800);
     this.rig = { az: 34, el: 17, r: 15, tx: 0, ty: 1.1, tz: 0, fov: 28, sx: 0, sy: 0 };
 
@@ -29,7 +37,7 @@ export class Stage {
     this.composer = new EffectComposer(this.renderer, rt);
     this.composer.renderTarget1.samples = 0;
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.62, 0.42, 0.88);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.25, 0.42, 1.2);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.final = new ShaderPass(FinalShader);
@@ -74,6 +82,18 @@ export class Stage {
     else cam.clearViewOffset();
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
+  }
+
+  /** 0 = day: white paper, navy ink. 1 = night: brand navy, pale ink, more glow. */
+  setDark(d) {
+    this.dark = d;
+    this.scene.background.copy(this.bg).lerp(this.bgNight, d);
+    this.ink.copy(this.inkLight).lerp(this.inkDark, d);
+    this.hemi.intensity = 2.2 - 1.3 * d;
+    this.key.intensity = 1.7 - 1.0 * d;
+    this.bloom.strength = 0.22 + 0.5 * d;
+    this.bloom.threshold = 1.2 - 0.32 * d;
+    this.final.uniforms.uDark.value = d;
   }
 
   render(t) {

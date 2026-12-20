@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { AgBot } from '../gl/agbot.js';
-import { gridMaterial } from '../gl/materials.js';
-import { buildTurntable } from '../gl/extras.js';
+import { gridMaterial, buildShadow } from '../gl/materials.js';
 import { damp } from '../core/util.js';
 
 /** Four small drawings rendered into the product cards with scissor viewports. */
@@ -10,15 +9,18 @@ export class Fleet {
     this.items = cards.map((card, i) => {
       const variant = card.dataset.variant;
       const scene = new THREE.Scene();
-      const bot = new AgBot(variant, { hiddenOpacity: 0.22 });
+      const bot = new AgBot(variant);
       scene.add(bot.group);
       const grid = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), gridMaterial());
-      grid.material.uniforms.uRadius.value = 5.5;
+      grid.material.uniforms.uRadius.value = 5;
       grid.renderOrder = 0;
       scene.add(grid);
-      const table = buildTurntable(2.9);
-      table.mat.uniforms.uOpacity.value = 0.28;
-      scene.add(table.lines);
+      const big = variant.startsWith('t2');
+      scene.add(buildShadow(big ? 6 : 4.4, big ? 4.4 : 3.2));
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xc9bfa9, 2.2);
+      const key = new THREE.DirectionalLight(0xffffff, 1.7);
+      key.position.set(6, 10, 7);
+      scene.add(hemi, key);
       const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
       bot.setProgress(0);
       return { card, view: card.querySelector('.card__view'), scene, bot, camera, rot: 0.6 + i * 0.35, hover: 0, draw: 0, delay: i * 0.18 };

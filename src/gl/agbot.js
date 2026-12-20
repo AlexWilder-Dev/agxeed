@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Draft } from './draft.js';
-import { lineMaterial, occluderMaterial } from './materials.js';
+import { lineMaterial, fillMaterial, C } from './materials.js';
 import { clamp } from '../core/util.js';
 
 const TAU = Math.PI * 2;
@@ -104,12 +104,12 @@ function tyre(d, r, w, c, s) {
 function buildTrack(d, V, s) {
   const { C, R, tw: w } = V;
   const zc = (s * V.gauge) / 2, z0 = zc - w / 2, z1 = zc + w / 2;
-  d.obj(s < 0 ? 'trackL' : 'trackR', [0, 0, s * 1.75]).style({ hid: PART.TRACKS, tint: 0, phase: 0.1 });
+  d.obj(s < 0 ? 'trackL' : 'trackR', [0, 0, s * 1.75]).style({ hid: PART.TRACKS, tint: 0, phase: 0.1, fill: 'rubber' });
   // rubber belt: outer stadium with the inner run cut out
   d.extrude(stadiumShape(C, R), z0, z1, { holes: [stadiumPath(C, R, R - 0.075)], thresh: 30, curveSegments: 22 });
   for (const [x, y] of [[-C, 0], [C, 0], [-C, 2 * R], [C, 2 * R], [C + R, R], [-C - R, R]]) d.seg([x, y, z0], [x, y, z1]);
   // idler + drive sprocket
-  d.style({ phase: 0.15 });
+  d.style({ phase: 0.15, fill: 'wheel' });
   const rw = R - 0.09;
   const zf = zc + s * (w / 2 - 0.06 + 0.002);
   for (const x of [-C, C]) {
@@ -135,6 +135,7 @@ function buildTrack(d, V, s) {
     d.ring(0.04, 'z', [x, 0.195, zc + s * 0.206], 12);
   }
   // track frame (mostly hidden inside the belt)
+  d.style({ fill: 'frame' });
   d.boxMM([-C + 0.22, 0.27, zc - 0.11], [C - 0.22, 0.49, zc + 0.11]);
   // telescopic sleeves that ride on the fixed axle beams — this is what makes the gauge adjustable
   d.with({ hid: PART.AXLES }, () => {
@@ -145,7 +146,7 @@ function buildTrack(d, V, s) {
     }
   });
   // electric drive motor on the sprocket (diesel-electric driveline)
-  d.with({ hid: PART.TRACKS, phase: 0.2 }, () => {
+  d.with({ hid: PART.TRACKS, phase: 0.2, fill: 'metal' }, () => {
     const mz = zc - s * (w / 2 + 0.17);
     d.cyl(0.19, 0.3, 'z', [-C, R, mz], { iso: 8, seg: 36 });
     for (const o of [-0.08, 0, 0.08]) d.ring(0.205, 'z', [-C, R, mz + o], 36);
@@ -154,18 +155,18 @@ function buildTrack(d, V, s) {
 }
 
 function buildWheels(d, V) {
-  d.obj('wheels', [0, 0, 0]).style({ hid: PART.TRACKS, tint: 0, phase: 0.1 });
+  d.obj('wheels', [0, 0, 0]).style({ hid: PART.TRACKS, tint: 0, phase: 0.1, fill: 'rubber' });
   for (const wh of V.wheels) {
     for (const s of [-1, 1]) {
       tyre(d, wh.r, wh.w, [wh.x, wh.r, s * wh.z], s);
-      d.with({ phase: 0.2 }, () => d.cyl(0.13, 0.14, 'z', [wh.x, wh.r, s * (wh.z - wh.w / 2 - 0.07)], { iso: 6, seg: 24 }));
+      d.with({ phase: 0.2, fill: 'metal' }, () => d.cyl(0.13, 0.14, 'z', [wh.x, wh.r, s * (wh.z - wh.w / 2 - 0.07)], { iso: 6, seg: 24 }));
     }
-    d.with({ hid: PART.AXLES }, () => d.box(0.12, 0.12, wh.z * 2 - wh.w - 0.1, [wh.x, wh.r, 0]));
+    d.with({ hid: PART.AXLES, fill: 'frame' }, () => d.box(0.12, 0.12, wh.z * 2 - wh.w - 0.1, [wh.x, wh.r, 0]));
   }
   if (V.front) {
     const f = V.front;
     tyre(d, f.r, f.w, [f.x, f.r, 0], 1);
-    d.with({ hid: PART.AXLES }, () => {
+    d.with({ hid: PART.AXLES, fill: 'frame' }, () => {
       for (const s of [-1, 1]) d.beam([V.L1 - 0.08, V.cy1 - 0.02, s * 0.2], [f.x, f.r, s * 0.2], 0.06, 0.08);
       d.cyl(0.07, 0.3, 'y', [V.L1 - 0.05, V.cy1 + 0.1, 0], { iso: 6, seg: 24 });
       d.box(0.1, 0.08, 0.46, [V.L1 - 0.05, V.cy1 - 0.02, 0]);
@@ -181,7 +182,7 @@ export function buildAgBotGeometry(variant = 't2-5') {
   const y0 = V.cy1;
 
   /* ---------- 00 main frame ---------- */
-  d.obj('chassis').style({ hid: PART.FRAME, tint: 0, phase: 0 });
+  d.obj('chassis').style({ hid: PART.FRAME, tint: 0, phase: 0, fill: 'frame' });
   d.extrude([[V.L0, V.cy0], [V.L1 - 0.2, V.cy0], [V.L1, V.cy0 + 0.2], [V.L1, V.cy1], [V.L0, V.cy1]], -V.cw, V.cw);
   for (const s of [-1, 1]) {
     for (let x = V.L0 + 0.2; x < V.L1 - 0.2; x += 0.32) d.ring(0.022, 'z', [x, V.cy1 - 0.09, s * (V.cw + 0.002)], 12);
@@ -190,7 +191,7 @@ export function buildAgBotGeometry(variant = 't2-5') {
 
   /* ---------- running gear ---------- */
   if (V.drive === 'track') {
-    d.obj('axles').style({ hid: PART.AXLES, phase: 0.05 });
+    d.obj('axles').style({ hid: PART.AXLES, phase: 0.05, fill: 'frame' });
     for (const x of [-0.62, 0.62]) d.box(0.18, 0.18, 2.0, [x, V.axleY, 0]);
     buildTrack(d, V, -1);
     buildTrack(d, V, 1);
@@ -199,7 +200,7 @@ export function buildAgBotGeometry(variant = 't2-5') {
   }
 
   /* ---------- 01 diesel engine + generator (inside the hood: shows as hidden line) ---------- */
-  d.obj('engine', [0, 1.05, 0]).style({ hid: PART.ENGINE, phase: 0.22 });
+  d.obj('engine', [0, 1.05, 0]).style({ hid: PART.ENGINE, phase: 0.22, fill: 'metal' });
   const ex0 = H.x0 + 0.35, ex1 = H.x0 + (H.x1 - H.x0) * 0.6;
   const eTop = Math.min(y0 + 0.72, H.y1 - 0.15);
   d.boxMM([ex0, y0 + 0.05, -H.hw * 0.58], [ex1, eTop, H.hw * 0.58], { bevel: 0.03 });
@@ -220,7 +221,7 @@ export function buildAgBotGeometry(variant = 't2-5') {
   }
 
   /* ---------- 02 hood + cooling ---------- */
-  d.obj('housing', [0, 2.0, 0]).style({ hid: PART.HOOD, phase: 0.36 });
+  d.obj('housing', [0, 2.0, 0]).style({ hid: PART.HOOD, phase: 0.36, fill: 'shell' });
   const cf = 0.28, cr = 0.34;
   d.extrude([[H.x0, y0], [H.x1, y0], [H.x1, H.y1 - cf], [H.x1 - cf * 0.75, H.y1], [H.x0 + cr, H.y1], [H.x0, H.y1 - cr * 0.8]], -H.hw, H.hw);
   const hz = H.hw + 0.002;
@@ -242,7 +243,7 @@ export function buildAgBotGeometry(variant = 't2-5') {
     // autonomous status light — the green line that says "I'm working"
     d.with({ tint: 1 }, () => d.seg([H.x0 + cr + 0.05, H.y1 - 0.06, s * (hz + 0.002)], [H.x1 - cf * 0.75 - 0.05, H.y1 - 0.06, s * (hz + 0.002)]));
     // emergency stops
-    d.with({ hid: PART.SAFETY, tint: 3, phase: 0.62 }, () => {
+    d.with({ hid: PART.SAFETY, tint: 3, phase: 0.62, fill: 'frame' }, () => {
       d.cyl(0.045, 0.05, 'z', [H.x0 + 0.17, y0 + 0.34, s * (hz + 0.025)], { iso: 4, seg: 20 });
     });
     d.with({ hid: PART.SAFETY, tint: 2, phase: 0.62 }, () => d.ring(0.075, 'z', [H.x0 + 0.17, y0 + 0.34, s * hz], 24));
@@ -256,7 +257,7 @@ export function buildAgBotGeometry(variant = 't2-5') {
   // front light bar
   d.with({ tint: 1 }, () => d.seg([H.x1 + 0.003, H.y1 - cf - 0.1, -H.hw + 0.14], [H.x1 + 0.003, H.y1 - cf - 0.1, H.hw - 0.14]));
   // exhaust stack(s)
-  d.with({ hid: PART.ENGINE }, () => {
+  d.with({ hid: PART.ENGINE, fill: 'frame' }, () => {
     for (let e = 0; e < V.exhausts; e++) {
       const z = -H.hw + 0.22 + e * 0.2;
       d.cyl(0.055, 0.42, 'y', [H.x0 + 0.78, H.y1 + 0.21, z], { iso: 6, seg: 24 });
@@ -265,7 +266,7 @@ export function buildAgBotGeometry(variant = 't2-5') {
   });
 
   /* ---------- 03 fuel tank ---------- */
-  d.obj('tank', [1.35, 0.95, 0]).style({ hid: PART.TANK, phase: 0.3 });
+  d.obj('tank', [1.35, 0.95, 0]).style({ hid: PART.TANK, phase: 0.3, fill: 'frame' });
   d.boxMM([T.x0, y0, -T.hw], [T.x1, T.y1, T.hw], { bevel: 0.05 });
   d.cyl(0.06, 0.07, 'y', [T.x0 + 0.22, T.y1 + 0.035, T.hw * 0.55], { iso: 6, seg: 20 });
   for (const fx of [0.33, 0.7]) {
@@ -276,10 +277,11 @@ export function buildAgBotGeometry(variant = 't2-5') {
 
   /* ---------- 07/08 sensor arches: lidar + cameras, front and rear ---------- */
   const arch = (key, xs, dir, postZ, postY0, ex) => {
-    d.obj(key, ex).style({ hid: PART.LIDAR, tint: 0, phase: 0.48 });
+    d.obj(key, ex).style({ hid: PART.LIDAR, tint: 0, phase: 0.48, fill: 'frame' });
     const S = V.sensorS, Y = V.sensorY;
     for (const s of [-1, 1]) d.beam([xs, postY0, s * postZ], [xs, Y, s * postZ], 0.065, 0.065);
     d.beam([xs, Y, -S], [xs, Y, S], 0.08, 0.075);
+    d.style({ fill: 'sensor' });
     for (const s of [-1, 1]) {
       const z = s * S;
       d.cyl(0.08, 0.05, 'y', [xs, Y + 0.062, z], { iso: 4, seg: 28 });
@@ -306,7 +308,7 @@ export function buildAgBotGeometry(variant = 't2-5') {
 
   /* ---------- 06 rear linkage, PTO, valves ---------- */
   const L0 = V.L0;
-  d.obj('hitchR', [-1.55, 0, 0]).style({ hid: PART.LINKAGE, phase: 0.28 });
+  d.obj('hitchR', [-1.55, 0, 0]).style({ hid: PART.LINKAGE, phase: 0.28, fill: 'frame' });
   d.boxMM([L0 - 0.08, V.cy0 + 0.04, -V.cw + 0.02], [L0, V.cy1 + 0.08, V.cw - 0.02]);
   const lowY = V.cy0 + 0.1;
   for (const s of [-1, 1]) {
@@ -341,7 +343,7 @@ export function buildAgBotGeometry(variant = 't2-5') {
   });
 
   /* ---------- 11 front safety bumper ---------- */
-  d.obj('bumperF', [1.6, -0.05, 0]).style({ hid: PART.SAFETY, phase: 0.5 });
+  d.obj('bumperF', [1.6, -0.05, 0]).style({ hid: PART.SAFETY, phase: 0.5, fill: 'frame' });
   const bx = Math.max(V.L1, T.x1) + 0.24, by = V.cy0 + 0.35;
   d.cyl(0.065, Math.max(1.0, V.cw * 4.2), 'z', [bx, by, 0], { iso: 6, seg: 28 });
   for (const s of [-1, 1]) d.beam([V.L1 - 0.03, by, s * (V.cw - 0.08)], [bx - 0.05, by, s * (V.cw - 0.08)], 0.06, 0.06);
@@ -351,19 +353,19 @@ export function buildAgBotGeometry(variant = 't2-5') {
   });
 
   /* ---------- 09 VCU / 10 TCU (inside the frame: hidden until exploded) ---------- */
-  d.obj('vcu', [0.55, 0.95, 1.95]).style({ hid: PART.VCU, phase: 0.4 });
+  d.obj('vcu', [0.55, 0.95, 1.95]).style({ hid: PART.VCU, phase: 0.4, fill: 'metal' });
   const ux = V.L1 - 0.75;
   d.box(0.4, 0.14, 0.3, [ux, (V.cy0 + V.cy1) / 2, 0], { bevel: 0.015 });
   for (let i = 0; i < 6; i++) d.seg([ux - 0.17 + i * 0.068, (V.cy0 + V.cy1) / 2 + 0.071, -0.12], [ux - 0.17 + i * 0.068, (V.cy0 + V.cy1) / 2 + 0.071, 0.12]);
   for (const zz of [-0.07, 0, 0.07]) d.ring(0.018, 'x', [ux + 0.201, (V.cy0 + V.cy1) / 2, zz], 10);
-  d.obj('tcu', [-0.55, 0.95, 1.95]).style({ hid: PART.TCU, phase: 0.42 });
+  d.obj('tcu', [-0.55, 0.95, 1.95]).style({ hid: PART.TCU, phase: 0.42, fill: 'metal' });
   const tx = L0 + 0.5;
   d.box(0.32, 0.12, 0.24, [tx, (V.cy0 + V.cy1) / 2, 0], { bevel: 0.015 });
   for (let i = 0; i < 4; i++) d.seg([tx - 0.12 + i * 0.08, (V.cy0 + V.cy1) / 2 + 0.061, -0.09], [tx - 0.12 + i * 0.08, (V.cy0 + V.cy1) / 2 + 0.061, 0.09]);
   d.ring(0.02, 'x', [tx - 0.161, (V.cy0 + V.cy1) / 2, 0.05], 10);
 
   /* ---------- 12 beacon + connectivity ---------- */
-  d.obj('top', [0, 2.85, 0]).style({ hid: PART.CONNECT, phase: 0.58 });
+  d.obj('top', [0, 2.85, 0]).style({ hid: PART.CONNECT, phase: 0.58, fill: 'sensor' });
   const bxp = H.x0 + 0.55, bzp = H.hw - 0.17;
   d.cyl(0.06, 0.05, 'y', [bxp, H.y1 + 0.025, bzp], { iso: 4, seg: 20 });
   d.with({ tint: 2 }, () => {
@@ -380,32 +382,43 @@ export function buildAgBotGeometry(variant = 't2-5') {
 }
 
 /* ------------------------------------------------------------------ */
-/* AgBot: built geometry + live controls (draw-in, explode, gauge, drive) */
+/* AgBot: built geometry + live controls (sketch-in, explode, gauge, drive) */
 /* ------------------------------------------------------------------ */
+const FINISH = { shell: C.shell, frame: C.frame, rubber: C.rubber, wheel: C.wheel, metal: C.metal, sensor: C.sensor };
+const HI = new THREE.Color(C.green).multiplyScalar(0.45);
+const BLACK = new THREE.Color(0, 0, 0);
+
 export class AgBot {
-  constructor(variant = 't2-5', { hiddenOpacity = 0.3 } = {}) {
+  constructor(variant = 't2-5', { hidden = false } = {}) {
     this.variant = variant;
     const { draft, V } = buildAgBotGeometry(variant);
     this.V = V;
     this.lineMat = lineMaterial();
-    this.hiddenMat = lineMaterial({ hidden: true, opacity: hiddenOpacity, dashScale: 16 });
-    this.occMat = occluderMaterial();
-    const { root, nodes } = draft.build({ lineMat: this.lineMat, hiddenMat: this.hiddenMat, occMat: this.occMat });
+    this.hiddenMat = hidden ? lineMaterial({ hidden: true, opacity: 0.3, dashScale: 16 }) : null;
+    const { root, nodes } = draft.build({
+      lineMat: this.lineMat,
+      hiddenMat: this.hiddenMat,
+      fills: (f) => fillMaterial(FINISH[f] ?? C.frame),
+    });
     this.group = new THREE.Group();
     this.group.add(root);
     this.nodes = nodes;
     this.gauge = V.gauge ?? 0;
     this.explode = 0;
     this.beltOffset = 0;
-    this.baseOcc = 0.93;
     this.opacity = 1;
+    this.fillVis = 1;
+    this.dark = 0;
+    this.hiPart = -1;
+    this.hiAmt = 0;
+    this.focus = 0;
     if (V.drive === 'track') this._buildLugs();
     this.bounds = new THREE.Box3().setFromObject(root);
   }
 
   _buildLugs() {
-    const { C, R, tw } = this.V;
-    this.lugCount = Math.round((4 * C + TAU * R) / 0.155);
+    const { C: Cc, R, tw } = this.V;
+    this.lugCount = Math.round((4 * Cc + TAU * R) / 0.155);
     this.lugs = [];
     for (const s of [-1, 1]) {
       const n = this.lugCount;
@@ -435,13 +448,13 @@ export class AgBot {
 
   _updateLugs() {
     if (!this.lugs) return;
-    const { C, R } = this.V;
-    const P = 4 * C + TAU * R;
+    const { C: Cc, R } = this.V;
+    const P = 4 * Cc + TAU * R;
     for (const ls of this.lugs) {
       const a = ls.geometry.attributes.position.array;
       const { zc, hw } = ls.userData;
       for (let k = 0; k < this.lugCount; k++) {
-        const [x, y, nx, ny, tx, ty] = beltAt(C, R, (k / this.lugCount) * P + this.beltOffset);
+        const [x, y, nx, ny, tx, ty] = beltAt(Cc, R, (k / this.lugCount) * P + this.beltOffset);
         const px = x + nx * 0.012, py = y + ny * 0.012;
         const qx = px + tx * 0.065, qy = py + ty * 0.065;
         const i = k * 12;
@@ -454,24 +467,55 @@ export class AgBot {
     }
   }
 
+  /** sketch first, then the solid finish fades in under the lines */
   setProgress(p) {
     this.lineMat.uniforms.uProgress.value = p;
-    this.hiddenMat.uniforms.uProgress.value = p;
-    this.occMat.opacity = this.baseOcc * clamp((p - 0.15) * 1.6) * this.opacity;
+    if (this.hiddenMat) this.hiddenMat.uniforms.uProgress.value = p;
+    this.fillVis = clamp((p - 0.6) * 2.2);
+    this._applyLines();
+    this._applyFills();
   }
   setOpacity(o) {
     this.opacity = o;
     this.lineMat.uniforms.uOpacity.value = o;
-    this.hiddenMat.uniforms.uOpacity.value = 0.3 * o;
-    this.occMat.opacity = this.baseOcc * clamp((this.lineMat.uniforms.uProgress.value - 0.15) * 1.6) * o;
+    if (this.hiddenMat) this.hiddenMat.uniforms.uOpacity.value = 0.3 * o;
     this.group.visible = o > 0.003;
+    this._applyFills();
+  }
+  /** 0 = day (navy ink on paper), 1 = night (pale ink on navy) */
+  setTheme(dark, ink) {
+    this.dark = dark;
+    this.lineMat.uniforms.uC0.value.copy(ink);
+    if (this.hiddenMat) this.hiddenMat.uniforms.uC0.value.copy(ink);
+    this._applyLines();
+  }
+  _applyLines() {
+    const solid = 0.42 + 0.2 * this.dark;
+    this.lineMat.uniforms.uBaseAlpha.value = 1 - (1 - solid) * this.fillVis;
+  }
+  _applyFills() {
+    for (const n of Object.values(this.nodes)) {
+      const on = n.userData.hids.has(this.hiPart);
+      const o = this.fillVis * this.opacity * (on ? 1 : 1 - 0.75 * this.focus);
+      for (const m of n.userData.fills) {
+        m.opacity = o;
+        m.visible = o > 0.003;
+        m.depthWrite = o > 0.6;
+        m.emissive.copy(on ? HI : BLACK).multiplyScalar(on ? this.hiAmt : 0);
+      }
+    }
   }
   setHighlight(hid, amt, focus) {
+    this.hiPart = hid;
+    this.hiAmt = amt;
+    this.focus = focus;
     for (const m of [this.lineMat, this.hiddenMat]) {
+      if (!m) continue;
       m.uniforms.uHiPart.value = hid;
       m.uniforms.uHiAmt.value = amt;
       m.uniforms.uFocus.value = focus;
     }
+    this._applyFills();
   }
   setGlow(g) {
     this.lineMat.uniforms.uGlow.value = g;

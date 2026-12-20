@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { contours } from 'd3-contour';
-import { lineMaterial, stippleMaterial, col, C } from './materials.js';
+import { lineMaterial, stippleMaterial, earthMaterial, col, C } from './materials.js';
 import { lineGeometry } from './draft.js';
 import { rng } from '../core/util.js';
 
@@ -49,6 +49,16 @@ export class Soil {
   constructor({ tyreX = 4.3, trackX = 0 } = {}) {
     this.group = new THREE.Group();
     this.tyreX = tyreX;
+    {
+      const ex0 = Math.min(tyreX, trackX) - 3.0, ex1 = Math.max(tyreX, trackX) + 2.6;
+      this.earthMat = earthMaterial();
+      this.earthMat.uniforms.uX0.value = ex0;
+      this.earthMat.uniforms.uX1.value = ex1;
+      const earth = new THREE.Mesh(new THREE.PlaneGeometry(ex1 - ex0, 2.8).translate((ex0 + ex1) / 2, -1.4, -0.02), this.earthMat);
+      earth.renderOrder = 5;
+      earth.frustumCulled = false;
+      this.group.add(earth);
+    }
     this.trackX = trackX;
     const Z = 0;
 
@@ -88,7 +98,6 @@ export class Soil {
     const g = [], gt = [];
     const x0 = Math.min(tyreX, trackX) - 3.0, x1 = Math.max(tyreX, trackX) + 2.6;
     g.push(x0, 0, Z, x1, 0, Z); gt.push(0);
-    for (let x = x0 + 0.1; x < x1; x += 0.22) { g.push(x, -0.005, Z, x - 0.14, -0.14, Z); gt.push(0); }
     this.groundMat = lineMaterial({ depthTest: false, opacity: 0.8 });
     this.groundMat.uniforms.uTipAmt.value = 0;
     const gOrder = [];
@@ -173,7 +182,7 @@ export class Soil {
     /* stress stipple — density and colour follow the computed stress */
     const rand = rng(5);
     const sp = [], sc = [], so = [];
-    const cA = col(C.amber, 1.0), cR = col(C.red, 1.1), cL = col('#9fc3ff', 0.55);
+    const cA = col(C.amber), cR = col(C.red), cL = col('#4a3524');
     for (const [cx, load] of [[tyreX, SOIL.tyre], [trackX, SOIL.track]]) {
       for (let i = 0; i < 9000; i++) {
         const x = cx + (rand() * 2 - 1) * 2.9, y = -rand() * 2.6;
@@ -181,8 +190,7 @@ export class Soil {
         if (s < 12 || rand() > Math.pow(Math.min(1, (s - 12) / 90), 0.9)) continue;
         sp.push(x, y, Z);
         const c = s > 80 ? cR : s > 50 ? cA : cL;
-        const k = 0.45 + Math.min(1, s / 120) * 0.55;
-        sc.push(c.r * k, c.g * k, c.b * k);
+        sc.push(c.r, c.g, c.b);
         so.push(Math.min(1, -y / 2.6 + rand() * 0.08));
       }
     }
@@ -211,6 +219,7 @@ export class Soil {
       this.guideMat.uniforms.uOpacity.value = opacity * 0.9;
       this.rulerMat.uniforms.uOpacity.value = opacity * 0.55;
       this.stippleMat.uniforms.uOpacity.value = opacity * 0.9;
+      this.earthMat.uniforms.uOpacity.value = opacity;
     }
     if (draw !== undefined) {
       this.barMat.uniforms.uProgress.value = draw * 1.08;

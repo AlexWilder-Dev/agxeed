@@ -15,6 +15,15 @@ export class Mission {
     this.group = new THREE.Group();
     this.opts = { width: 6, angle: 32, passes: 2, speed: 8 };
 
+    // field surface (a soft green fill, like a map)
+    const shape = new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2(x, y)));
+    this.fillMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#61b364'), transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+    const fill = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), this.fillMat);
+    fill.position.y = 0.01;
+    fill.renderOrder = 6;
+    fill.frustumCulled = false;
+    this.group.add(fill);
+
     // field boundary + vertex markers
     const b = polylineSegs(poly.map((p) => toWorld(p, 0.1)), true);
     const marks = [];
@@ -139,6 +148,7 @@ export class Mission {
     this.headMat.uniforms.uOpacity.value = opacity * 0.5;
     this.routeMat.uniforms.uOpacity.value = opacity;
     this.hatchMat.uniforms.uOpacity.value = opacity;
+    this.fillMat.opacity = opacity * 0.1 * boundary;
     if (active && boundary > 0.98) {
       this.plotT = Math.min(1, this.plotT + dt / 2.6);
       if (this.plotT >= 1) this.driveT += dt / 34;

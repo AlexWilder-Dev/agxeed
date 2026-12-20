@@ -17,7 +17,8 @@ const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]
 
 function cleanGeo(geo) {
   const g = geo.index ? geo.toNonIndexed() : geo;
-  for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  if (!g.attributes.normal) g.computeVertexNormals();
   return g;
 }
 
@@ -34,22 +35,24 @@ export class Draft {
     this.hid = 0;
     this.tint = 0;
     this.phase = 0;
+    this.fill = 'frame';
     this.seed = seed;
   }
 
   obj(key, explode = [0, 0, 0], extra = {}) {
-    if (!this.objs.has(key)) this.objs.set(key, { key, explode, pos: [], meta: [], occ: [], ...extra });
+    if (!this.objs.has(key)) this.objs.set(key, { key, explode, pos: [], meta: [], occ: {}, ...extra });
     this.cur = this.objs.get(key);
     return this;
   }
-  style({ hid, tint, phase } = {}) {
+  style({ hid, tint, phase, fill } = {}) {
     if (hid !== undefined) this.hid = hid;
     if (tint !== undefined) this.tint = tint;
     if (phase !== undefined) this.phase = phase;
+    if (fill !== undefined) this.fill = fill;
     return this;
   }
   with(opts, fn) {
-    const prev = { hid: this.hid, tint: this.tint, phase: this.phase };
+    const prev = { hid: this.hid, tint: this.tint, phase: this.phase, fill: this.fill };
     this.style(opts);
     fn();
     this.style(prev);
@@ -93,7 +96,7 @@ export class Draft {
   occ(geo) {
     const g = cleanGeo(geo);
     g.applyMatrix4(this.m);
-    this.cur.occ.push(g);
+    (this.cur.occ[this.fill] ||= []).push(g);
     return this;
   }
   edges(geo, thresh = 20, occlude = true) {
@@ -176,10 +179,11 @@ export class Draft {
   }
 
   /**
-   * Bake everything into Three objects. Each object gets visible lines, dashed hidden lines and an occluder.
+   * Bake everything into Three objects: visible lines, optional dashed hidden lines and solid fills
+   * (one mesh per finish, with materials cloned per part so a single part can be highlighted).
    * Draw order = part phase + a spatial sweep + jitter, so the machine is plotted structure-first.
    */
-  build({ lineMat, hiddenMat, occMat, sweep = [1, 0.25, 0.35], span = 0.36 }) {
+  build({ lineMat, hiddenMat, fills, sweep = [1, 0.25, 0.35], span = 0.36 }) {
     const dir = new THREE.Vector3(...sweep).normalize();
     let mn = Infinity, mx = -Infinity;
     for (const o of this.objs.values()) {
@@ -197,7 +201,8 @@ export class Draft {
       const n = o.pos.length / 6;
       const node = new THREE.Group();
       node.name = o.key;
-      node.userData = { explode: new THREE.Vector3(...o.explode), base: new THREE.Vector3(), anchor: null };
+      node.userData = { explode: new THREE.Vector3(...o.explode), base: new THREE.Vector3(), anchor: null, hids: new Set(), fills: [] };
+      for (let i = 0; i < o.meta.length; i += 3) node.userData.hids.add(o.meta[i]);
       if (n > 0) {
         const geo = new THREE.BufferGeometry();
         const order = new Float32Array(n * 2), dist = new Float32Array(n * 2), part = new Float32Array(n * 2), tint = new Float32Array(n * 2);
@@ -236,10 +241,14 @@ export class Draft {
         node.userData.anchor = bb.getCenter(new THREE.Vector3());
         node.userData.box = bb;
       }
-      if (o.occ.length && occMat) {
-        const mesh = new THREE.Mesh(mergeGeometries(o.occ, false), occMat);
-        mesh.renderOrder = 2;
-        node.add(mesh);
+      if (fills) {
+        for (const [finish, geos] of Object.entries(o.occ)) {
+          const mat = fills(finish);
+          const mesh = new THREE.Mesh(mergeGeometries(geos, false), mat);
+          mesh.renderOrder = 2;
+          node.add(mesh);
+          node.userData.fills.push(mat);
+        }
       }
       root.add(node);
       nodes[o.key] = node;

@@ -140,6 +140,7 @@ export class Lidar {
     for (let c = 0; c < this.channels; c++) { fade[c * 2] = 0.9; fade[c * 2 + 1] = 0.05; }
     fanGeo.setAttribute('aFade', new THREE.BufferAttribute(fade, 1));
     this.fanMat = fanMaterial();
+    this.fanMat.uniforms.uColor.value.set('#2f9a3c');
     this.fan = new THREE.LineSegments(fanGeo, this.fanMat);
     this.fan.frustumCulled = false;
     this.fan.renderOrder = 6;
@@ -214,7 +215,7 @@ export class Lidar {
   set({ opacity, zones, detect, cams, reveal }) {
     if (opacity !== undefined) {
       this.pointMat.uniforms.uOpacity.value = opacity;
-      this.fanMat.uniforms.uOpacity.value = opacity * 0.55;
+      this.fanMat.uniforms.uOpacity.value = opacity * 0.5;
       this.group.visible = opacity > 0.002 || (zones ?? 0) > 0.002;
     }
     if (reveal !== undefined) this.pointMat.uniforms.uReveal.value = reveal;
@@ -224,7 +225,7 @@ export class Lidar {
       this.detMat.uniforms.uOpacity.value = Math.min(1, detect * 4);
       this.pointMat.uniforms.uDetect.value = detect;
     }
-    if (cams !== undefined) { this.camMat.uniforms.uProgress.value = cams * 1.05; this.camMat.uniforms.uOpacity.value = cams * 0.35; }
+    if (cams !== undefined) { this.camMat.uniforms.uProgress.value = cams * 1.05; this.camMat.uniforms.uOpacity.value = cams * 0.5; }
   }
 
   update(dt, dpr) {

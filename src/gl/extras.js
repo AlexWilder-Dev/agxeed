@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { lineMaterial, guideMaterial, fanMaterial } from './materials.js';
+import { lineMaterial, fanMaterial } from './materials.js';
 import { Draft, lineGeometry } from './draft.js';
 
 const TAU = Math.PI * 2;
@@ -47,47 +47,6 @@ export function buildPhantomCab() {
     mat,
     box: new THREE.Box3(new THREE.Vector3(x0 - 0.1, y0, -z - 0.12), new THREE.Vector3(x1 + 0.12, y1 + 0.13, z + 0.12)),
   };
-}
-
-/* Long construction lines through the machine's key extents */
-export function buildGuides(bot) {
-  const b = bot.bounds;
-  const L = 40;
-  const segs = [];
-  for (const y of [0, b.max.y - 0.25]) for (const z of [b.min.z, b.max.z]) segs.push(-L, y, z, L, y, z);
-  for (const x of [b.min.x, b.max.x]) segs.push(x, 0, -L, x, 0, L);
-  for (const x of [b.min.x, b.max.x]) for (const z of [b.min.z, b.max.z]) segs.push(x, 0, z, x, b.max.y + 0.15, z);
-  const mat = guideMaterial();
-  const ls = new THREE.LineSegments(lineGeometry(segs), mat);
-  ls.renderOrder = 1;
-  ls.frustumCulled = false;
-  return { lines: ls, mat };
-}
-
-/* Protractor turntable on the ground */
-export function buildTurntable(r = 4.6) {
-  const segs = [], order = [];
-  const ring = (rr, n = 180) => {
-    for (let k = 0; k < n; k++) {
-      const a = (k / n) * TAU, b = ((k + 1) / n) * TAU;
-      segs.push(Math.cos(a) * rr, 0.01, Math.sin(a) * rr, Math.cos(b) * rr, 0.01, Math.sin(b) * rr);
-      order.push(k / n, (k + 1) / n);
-    }
-  };
-  ring(r);
-  ring(r + 0.18);
-  for (let k = 0; k < 72; k++) {
-    const a = (k / 72) * TAU;
-    const l = k % 6 === 0 ? 0.36 : 0.14;
-    segs.push(Math.cos(a) * (r + 0.18), 0.01, Math.sin(a) * (r + 0.18), Math.cos(a) * (r + 0.18 + l), 0.01, Math.sin(a) * (r + 0.18 + l));
-    order.push(k / 72, k / 72 + 0.01);
-  }
-  const mat = lineMaterial({ opacity: 0.4 });
-  mat.uniforms.uTipAmt.value = 0.6;
-  const ls = new THREE.LineSegments(lineGeometry(segs, { order }), mat);
-  ls.renderOrder = 1;
-  ls.frustumCulled = false;
-  return { lines: ls, mat, r };
 }
 
 /* Live dimension: track gauge, centre to centre, drawn on the ground ahead of the machine */
@@ -151,7 +110,7 @@ export function buildLightCones(bot) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('aFade', new THREE.Float32BufferAttribute(fade, 1));
-  const mat = fanMaterial();
+  const mat = fanMaterial({ additive: true });
   mat.uniforms.uColor.value.setRGB(0.75, 0.95, 0.8);
   const mesh = new THREE.LineSegments(geo, mat);
   mesh.renderOrder = 11;
