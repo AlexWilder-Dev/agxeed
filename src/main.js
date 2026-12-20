@@ -5,7 +5,7 @@ import { gridMaterial } from './gl/materials.js';
 import { Lidar } from './gl/lidar.js';
 import { Mission } from './gl/mission.js';
 import { optimiseAngle } from './gl/plan.js';
-import { Soil, SOIL } from './gl/soil.js';
+import { Soil } from './gl/soil.js';
 import { buildPhantomCab, buildGuides, buildTurntable, GaugeDim, buildLightCones } from './gl/extras.js';
 import { Director } from './director.js';
 import { Labels } from './ui/labels.js';
@@ -236,7 +236,6 @@ function start(W) {
   /* ---------------- hero labels ---------------- */
   const gaugeLbl = labels.add({ cls: 'lbl--dim', html: '<span><small>TRACK WIDTH</small><b>2&thinsp;250</b> mm</span>', pos: (v) => v.copy(gaugeDim.label).applyMatrix4(rig.matrixWorld), op: () => S.heroUi });
   const gaugeNum = $('b', gaugeLbl.el);
-  const callout = (title, sub, pos, left = false) => labels.add({ cls: `lbl--call${left ? ' left' : ''}`, html: `<i class="lbl__lead"></i><i class="lbl__dot"></i><span class="lbl__t"><small>${sub}</small>${title}</span>`, pos, op: () => S.heroUi });
   // drafting leaders: dot on the feature, angled leader, horizontal shoulder, note
   const calloutG = svgEl('g', {}, overlay);
   const callouts = [
@@ -252,7 +251,6 @@ function start(W) {
     $('#labels').appendChild(c.el);
     return c;
   });
-  void callout;
 
   /* ---------------- perception labels ---------------- */
   const tag = (text, cls, pos, op) => labels.add({ cls: `lbl--tag ${cls}`, html: `<span>${text}</span>`, pos, op });
@@ -261,13 +259,11 @@ function start(W) {
   tag('Monitor', 'green', lidar.zoneAnchors.monitor, () => S.zones * S.lidar);
   tag('Front camera', 'plain', new THREE.Vector3(8.1, 3.05, 0), () => S.cams * (1 - S.zones));
   tag('Rear camera', 'plain', new THREE.Vector3(-6.6, 2.0, 0), () => S.cams * (1 - S.zones));
-  const det = labels.add({ cls: 'lbl--detect', html: '<span><b>Obstacle</b> · 8.4 m · slowing</span>', pos: new THREE.Vector3(lidar.person.x, 1.95, lidar.person.z), op: () => S.detect * S.lidar });
-  void det;
+  labels.add({ cls: 'lbl--detect', html: '<span><b>Obstacle</b> · 8.4 m · slowing</span>', pos: new THREE.Vector3(lidar.person.x, 1.95, lidar.person.z), op: () => S.detect * S.lidar });
 
   /* ---------------- mission labels ---------------- */
   for (const e of mission.edgeLabels) tag(`${e.len.toFixed(1)} m`, 'bare', e.pos, () => S.mission * range(S.boundary, 0.7, 1));
-  const marker = labels.add({ cls: 'lbl--marker', html: '<span></span><em>AGBOT T2 · WORKING</em>', pos: (v) => v.set(rig.position.x, 0, rig.position.z), op: () => S.mission * S.botMix * range(mission.plotT, 0.6, 1) });
-  void marker;
+  labels.add({ cls: 'lbl--marker', html: '<span></span><em>AGBOT T2 · WORKING</em>', pos: (v) => v.set(rig.position.x, 0, rig.position.z), op: () => S.mission * S.botMix * range(mission.plotT, 0.6, 1) });
 
   /* ---------------- soil labels ---------------- */
   const soilOp = () => S.soil * range(S.soilDraw, 0.2, 0.7);
@@ -286,7 +282,6 @@ function start(W) {
   }
   $('[data-soil="tyre"]').textContent = Math.round(soil.at50.tyre);
   $('[data-soil="track"]').textContent = Math.round(soil.at50.track);
-  void SOIL;
 
   /* ---------------- planner ---------------- */
   const out = { width: $('[data-out="width"]'), angle: $('[data-out="angle"]') };
@@ -463,7 +458,7 @@ function start(W) {
     bot.setOpacity(d.bot);
     bot.hiddenMat.uniforms.uOpacity.value = 0.22 * d.hidden * d.bot;
     const speed = d.drive * 1.7;
-    bot.drive(dt, speed + (s < 0.95 ? 0 : 0));
+    bot.drive(dt, speed);
     grid.material.uniforms.uOffset.value.x += speed * dt;
 
     // phantom cab
@@ -515,8 +510,9 @@ function start(W) {
       }
       x0 -= 26; y0 -= 26; x1 += 26; y1 += 22;
       cloud.setAttribute('d', cloudPath(x0, y0, x1, y1));
-      cloud.setAttribute('stroke-dashoffset', (1 - clamp(d.cloud)).toFixed(4));
-      cloudG.setAttribute('opacity', '1');
+      const erasing = s > 1.62;
+      cloud.setAttribute('stroke-dashoffset', erasing ? '0' : (1 - clamp(d.cloud)).toFixed(4));
+      cloudG.setAttribute('opacity', erasing ? clamp(d.cloud * 1.4 - 0.4).toFixed(3) : '1');
       const tx = x1 + 6, ty = y0 - 6;
       revTri.setAttribute('d', `M ${tx} ${ty - 22} L ${tx + 13} ${ty} L ${tx - 13} ${ty} Z`);
       revC.setAttribute('x', tx); revC.setAttribute('y', ty - 5);
@@ -590,14 +586,42 @@ function start(W) {
   }
   requestAnimationFrame(frame);
 
-  // nav: jump links land where each sheet pins
+  /* ---------------- presenter mode: ← / → glide between each sheet's key moment ---------------- */
+  const KEY_S = [0.02, 1.5, 2.5, 3.72, 4.42, 5.5, 6.55, 7.42, 8.45];
+  const yForS = (sv) => {
+    const i = Math.floor(sv), f = sv - i;
+    const pin = Math.max(1, heights[i] - vh);
+    return f <= 0.8 ? tops[i] + pin * (f / 0.8) : tops[i] + pin + vh * ((f - 0.8) / 0.2);
+  };
+  let glide = null;
+  const glideTo = (y) => {
+    const y0 = scrollY, t0 = performance.now(), dur = REDUCED ? 1 : clamp(Math.abs(y - y0) / 2.2, 900, 2200);
+    cancelAnimationFrame(glide);
+    const stepG = () => {
+      const k = easeInOut(clamp((performance.now() - t0) / dur));
+      window.scrollTo(0, y0 + (y - y0) * k);
+      if (k < 1) glide = requestAnimationFrame(stepG);
+    };
+    stepG();
+  };
+  window.addEventListener('wheel', () => cancelAnimationFrame(glide), { passive: true });
+  window.addEventListener('touchstart', () => cancelAnimationFrame(glide), { passive: true });
+  window.addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const s = toS(scrollY);
+    const next = e.key === 'ArrowRight' ? KEY_S.find((k) => k > s + 0.05) : [...KEY_S].reverse().find((k) => k < s - 0.05);
+    if (next !== undefined) glideTo(yForS(next));
+  });
+
+  // in-page links glide to the same key moments
   $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
     const id = a.getAttribute('href').slice(1);
-    const target = id === 'top' ? sheets[0] : document.getElementById(id);
-    if (!target) return;
+    const idx = id === 'top' ? 0 : sheets.findIndex((el) => el.id === id);
+    if (idx < 0) return;
     e.preventDefault();
-    const top = target.getBoundingClientRect().top + scrollY + (target.classList.contains('sheet') ? target.offsetHeight * 0.06 : 0);
-    window.scrollTo({ top: id === 'top' ? 0 : top, behavior: REDUCED ? 'auto' : 'smooth' });
+    glideTo(idx === 0 ? 0 : yForS(KEY_S[idx]));
   }));
 
   window.__agx = { stage, director, bot, mission, S };

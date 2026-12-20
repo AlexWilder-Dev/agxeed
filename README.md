@@ -14,6 +14,9 @@ open dist/index.html          # macOS; on any OS, double-click it or drag it int
 
 `dist/index.html` is a single self-contained file of about 0.8 MB with JS, CSS and fonts inlined. It needs no server and no network connection, so it works offline in a meeting room. For the best result, present it full-screen on a laptop with a real GPU.
 
+**Presenting:** press <kbd>→</kbd> and <kbd>←</kbd> to glide between the key moment of each sheet, like slides. Ordinary scrolling still works everywhere.
+
+
 ## The drawing set
 
 | Sheet | Title | What happens |
