@@ -53,6 +53,15 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
 #labels { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
 main { position: relative; z-index: 5; }
 
+/* ------------------------------------------------------------------ pitch banner (linked concept build) */
+.pitchbar { position: fixed; z-index: 260; left: 0; right: 0; top: 0; height: 30px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #081128; border-bottom: 1px solid rgba(97, 179, 100, 0.35); font: 400 10.5px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--line-2); }
+.pitchbar i { width: 6px; height: 6px; background: var(--green); }
+.pitchbar b { font-weight: 500; color: var(--line); }
+.is-pitch .nav { top: calc(var(--frame) + 30px); }
+.is-pitch .frame__zones--top { display: none; }
+.is-pitch .frame__border { top: 30px; }
+@media (max-width: 860px) { .pitchbar span:last-child { display: none; } .pitchbar { font-size: 9.5px; } }
+
 /* ------------------------------------------------------------------ frame */
 .frame { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
 .frame__border { position: absolute; inset: var(--frame); border: 1px solid var(--line-4); }

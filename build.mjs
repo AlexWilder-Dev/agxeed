@@ -23,7 +23,30 @@ async function build() {
   html = html.replace('<script type="module" src="./main.js"></script>', () => `<script>${jsText}</script>`);
   await fs.mkdir('dist', { recursive: true });
   await fs.writeFile('dist/index.html', html);
-  console.log(`built dist/index.html  ${(html.length / 1024).toFixed(0)} KB  in ${Date.now() - t0} ms`);
+  const concept = pitch(html);
+  await fs.writeFile('dist/concept.html', concept);
+  console.log(`built dist/index.html  ${(html.length / 1024).toFixed(0)} KB  + dist/concept.html  in ${Date.now() - t0} ms`);
+}
+
+// The linked build: a permanent banner says what this is, and the sign-off approves the concept
+// rather than imitating AgXeed's own demo booking.
+function pitch(html) {
+  const swaps = [
+    ['<title>AgXeed — The tractor, redrawn</title>',
+      '<title>AgXeed website concept — The tractor, redrawn</title>\n<meta name="claude:search" content="A website concept for AgXeed\'s autonomous AgBot tractors, built as an interactive blueprint drawing set. Scrolling plays animated 3D line drawings: the machine being drafted, an exploded parts view, a lidar safety scan, a field route planner, a soil stress section and a night shift. Navy blueprint with green accents, like a CAD sheet or engineering drawing.">'],
+    ['<body class="is-loading">',
+      '<body class="is-loading is-pitch">\n<div class="pitchbar" role="note"><i></i><span><b>Website concept for AgXeed B.V.</b></span><span>&middot; Not an official AgXeed website</span></div>'],
+    ['<p>Freedom to farm. Power to grow.</p>', '<p>A website concept for AgXeed.</p>'],
+    ['data-approve>Approve &amp; book a field demo</button>', 'data-approve>Approve this concept</button>'],
+    ['<span class="stamp__sub">for field demo &middot; <i data-today>', '<span class="stamp__sub">concept sign&#8209;off &middot; <i data-today>'],
+    ['Find a dealer on agxeed.com <span class="arr">', 'Visit agxeed.com <span class="arr">'],
+    ['now pick a date', 'concept signed off'],
+  ];
+  for (const [a, b] of swaps) {
+    if (!html.includes(a)) throw new Error(`pitch build: marker not found: ${a.slice(0, 60)}`);
+    html = html.replace(a, () => b);
+  }
+  return html;
 }
 
 await build();
